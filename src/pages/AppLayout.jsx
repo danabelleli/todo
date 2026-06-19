@@ -8,7 +8,7 @@ const Page = styled.div`
   height: 100vh;
   width: 100vw;
   background: #eceae6;
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: "Work Sans", system-ui, sans-serif;
   color: #1a1a1a;
   padding: 26px;
   display: flex;
