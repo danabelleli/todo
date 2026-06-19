@@ -1,0 +1,195 @@
+import styled from "styled-components";
+import TodoItem from "./TodoItem";
+import { useEffect, useState } from "react";
+
+const Section = styled.div`
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 34px 16px;
+  border-top: 1px solid #efefef;
+`;
+
+const Header = styled.div`
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+`;
+
+const Label = styled.span`
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #161616;
+  font-weight: 600;
+`;
+
+const Count = styled.span`
+  font-size: 13px;
+  color: #b0b0b0;
+`;
+
+const Form = styled.form`
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+`;
+
+const Input = styled.input`
+  flex: 1;
+  border: none;
+  border-bottom: 1.5px solid #e7e7e7;
+  background: transparent;
+  padding: 9px 4px;
+  font-size: 15px;
+  color: #161616;
+  font-family: inherit;
+  outline: none;
+
+  &:focus {
+    border-bottom-color: #1f1f1f;
+  }
+
+  &::placeholder {
+    color: #bdbdbd;
+  }
+`;
+
+const AddButton = styled.button`
+  flex: none;
+  border: none;
+  cursor: pointer;
+  background: #1f1f1f;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 9px;
+`;
+
+const List = styled.ul`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+`;
+
+const Empty = styled.div`
+  padding: 22px 0;
+  text-align: center;
+  color: #bdbdbd;
+  font-size: 14px;
+`;
+
+const ClearButton = styled.button`
+  flex: none;
+  align-self: flex-start;
+  margin-top: 10px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: #a0a0a0;
+  padding: 0;
+`;
+
+function Todo() {
+  const [todos, setTodos] = useState([]);
+  const [content, setContent] = useState("");
+
+  useEffect(() => {
+    const savedTodos = localStorage.getItem("todos");
+    if (savedTodos) {
+      setTodos(JSON.parse(savedTodos));
+    }
+  }, []);
+
+  function handleAddTodo(todo) {
+    setTodos((todos) => {
+      const updatedTodos = [...todos, todo];
+      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      return updatedTodos;
+    });
+  }
+
+  function handleToggle(id) {
+    setTodos((todos) => {
+      const updatedTodos = todos.map((todo) =>
+        todo.id === id ? { ...todo, isChecked: !todo.isChecked } : todo
+      );
+      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      return updatedTodos;
+    });
+  }
+
+  function handleDelete(id) {
+    setTodos((todos) => {
+      const updatedTodos = todos.filter((todo) => todo.id !== id);
+      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      return updatedTodos;
+    });
+  }
+
+  function handleDeleteAll() {
+    localStorage.removeItem("todos");
+    setTodos([]);
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+
+    if (!content) return;
+
+    const newTodo = { content, isChecked: false, id: Date.now() };
+
+    handleAddTodo(newTodo);
+    setContent("");
+  }
+
+  const left = todos.filter((todo) => !todo.isChecked).length;
+  const countLabel =
+    todos.length === 0 ? "" : left === 0 ? "all done" : `${left} left`;
+
+  return (
+    <Section>
+      <Header>
+        <Label>To-dos</Label>
+        <Count>{countLabel}</Count>
+      </Header>
+
+      <Form onSubmit={handleSubmit}>
+        <Input
+          type="text"
+          placeholder="Add a to-do…"
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+        />
+        <AddButton type="submit">Add</AddButton>
+      </Form>
+
+      <List>
+        {todos.map((todo) => (
+          <TodoItem
+            todo={todo}
+            key={todo.id}
+            onToggle={handleToggle}
+            onDelete={handleDelete}
+          />
+        ))}
+        {todos.length === 0 && <Empty>Nothing yet.</Empty>}
+      </List>
+
+      {todos.length > 0 && (
+        <ClearButton onClick={handleDeleteAll}>Clear all</ClearButton>
+      )}
+    </Section>
+  );
+}
+
+export default Todo;

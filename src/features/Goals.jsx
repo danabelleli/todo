@@ -1,0 +1,143 @@
+/* eslint-disable react/prop-types */
+import styled from "styled-components";
+import { useEffect, useState } from "react";
+
+const Section = styled.div`
+  flex: none;
+  padding: 16px 34px 14px;
+`;
+
+const Label = styled.div`
+  margin-bottom: 11px;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #161616;
+  font-weight: 600;
+  white-space: nowrap;
+`;
+
+const Row = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 10px;
+`;
+
+const Circle = styled.button`
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid #cfcfcf;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+`;
+
+const Check = styled.span`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: -1.5px;
+  border-radius: 6px;
+  background: #1f1f1f;
+  color: #fff;
+  font-size: 12px;
+`;
+
+const Input = styled.input`
+  flex: 1;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  background: transparent;
+  font-family: inherit;
+  font-size: 19px;
+  color: #161616;
+  padding: 3px 0;
+  outline: none;
+  text-decoration: ${(props) => (props.$done ? "line-through" : "none")};
+  opacity: ${(props) => (props.$done ? 0.4 : 1)};
+
+  &:focus {
+    border-bottom-color: #1f1f1f;
+  }
+
+  &::placeholder {
+    color: #bdbdbd;
+  }
+`;
+
+const ClearButton = styled.button`
+  flex: none;
+  margin-top: 4px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 13px;
+  color: #a0a0a0;
+  padding: 0;
+`;
+
+const DEFAULT_GOALS = [
+  { text: "", done: false },
+  { text: "", done: false },
+  { text: "", done: false },
+];
+
+function Goals() {
+  const [goals, setGoals] = useState(DEFAULT_GOALS);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("goals");
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length === 3) setGoals(parsed);
+    }
+  }, []);
+
+  function update(next) {
+    setGoals(next);
+    localStorage.setItem("goals", JSON.stringify(next));
+  }
+
+  function handleChange(i, value) {
+    update(goals.map((g, j) => (j === i ? { ...g, text: value } : g)));
+  }
+
+  function handleToggle(i) {
+    update(goals.map((g, j) => (j === i ? { ...g, done: !g.done } : g)));
+  }
+
+  function handleClearAll() {
+    update(DEFAULT_GOALS);
+  }
+
+  const hasContent = goals.some((g) => g.text || g.done);
+
+  return (
+    <Section>
+      <Label>Top goals for today</Label>
+      {goals.map((g, i) => (
+        <Row key={i}>
+          <Circle onClick={() => handleToggle(i)}>
+            {g.done && <Check>&#10003;</Check>}
+          </Circle>
+          <Input
+            value={g.text}
+            onChange={(e) => handleChange(i, e.target.value)}
+            $done={g.done}
+          />
+        </Row>
+      ))}
+      {hasContent && <ClearButton onClick={handleClearAll}>Clear all</ClearButton>}
+    </Section>
+  );
+}
+
+export default Goals;
