@@ -461,7 +461,7 @@ function Schedule() {
               const { col, cols } = layout[ev.id];
               const mins = ev.end - ev.start;
               const height = mins * PX_PER_MIN;
-              const compact = mins <= 30;
+              const compact = mins <= 15;
               const tasks = ev.tasks || [];
               const doneCount = tasks.filter((t) => t.done).length;
               // how many task lines fit under the title + time

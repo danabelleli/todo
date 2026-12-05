@@ -1,32 +1,41 @@
 // ---- time grid settings ----
 export const START_HOUR = 5; // 5 AM
 export const END_HOUR = 23; // 11 PM
-export const HOUR_HEIGHT = 48; // px per hour -> 12px per quarter
+export const HOUR_HEIGHT = 96; // px per hour -> 24px per quarter
 export const SNAP = 15; // minutes
 export const DAY_START = START_HOUR * 60;
 export const DAY_END = END_HOUR * 60;
 export const PX_PER_MIN = HOUR_HEIGHT / 60;
 
-// Soft, muted pastels that share a similar lightness so they sit together.
+// Fresh pastels: light, but with real colour. They share the same lightness and
+// a similar amount of colour, so they still sit together as one family.
 export const COLORS = [
-  { name: "Sage", value: "#e1e9df" },
-  { name: "Mist", value: "#dde6ee" },
-  { name: "Lavender", value: "#e6e2ef" },
-  { name: "Rose", value: "#f0e2e5" },
-  { name: "Sand", value: "#efe9dd" },
-  { name: "Stone", value: "#e9e8e5" },
+  { name: "Mint", value: "#d2f0dc" },
+  { name: "Sky", value: "#d4e7fb" },
+  { name: "Lilac", value: "#e3dafb" },
+  { name: "Blossom", value: "#fbd9e5" },
+  { name: "Butter", value: "#faefc4" },
+  { name: "Cloud", value: "#e8e8ee" },
 ];
 export const DEFAULT_COLOR = COLORS[0].value;
 export const NEUTRAL = COLORS[COLORS.length - 1].value;
 
-// Old palette -> new palette, so saved blocks keep a matching feel.
+// Earlier palettes -> current palette, so saved blocks keep a matching feel.
 const COLOR_MIGRATION = {
-  "#dde7d9": "#e1e9df",
-  "#f6ddd0": "#efe9dd",
-  "#dbe6f0": "#dde6ee",
-  "#e3ddf0": "#e6e2ef",
-  "#f5dde2": "#f0e2e5",
-  "#ecebe8": "#e9e8e5",
+  // first palette
+  "#dde7d9": "#d2f0dc",
+  "#f6ddd0": "#faefc4",
+  "#dbe6f0": "#d4e7fb",
+  "#e3ddf0": "#e3dafb",
+  "#f5dde2": "#fbd9e5",
+  "#ecebe8": "#e8e8ee",
+  // muted palette
+  "#e1e9df": "#d2f0dc",
+  "#dde6ee": "#d4e7fb",
+  "#e6e2ef": "#e3dafb",
+  "#f0e2e5": "#fbd9e5",
+  "#efe9dd": "#faefc4",
+  "#e9e8e5": "#e8e8ee",
 };
 
 // Drag payload for to-dos and goals: { source: "todo" | "goal", sourceId, text, done }
