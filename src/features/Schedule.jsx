@@ -1,7 +1,35 @@
-/* eslint-disable react/prop-types */
 import styled from "styled-components";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import BlockEditor from "./BlockEditor";
+import { broadcastDropped, useLinkSync } from "./linkSync";
+import {
+  DAY_END,
+  DAY_START,
+  DEFAULT_COLOR,
+  END_HOUR,
+  HOUR_HEIGHT,
+  PX_PER_MIN,
+  SNAP,
+  START_HOUR,
+  clamp,
+  formatRange,
+  formatTime,
+  hasTodoDrag,
+  layoutEvents,
+  loadEvents,
+  nowMinutes,
+  readDroppedTodo,
+  snapDown,
+  taskFromItem,
+  snapRound,
+  toPx,
+} from "./scheduleUtils";
 
+const GUTTER = 58; // width of the hour label column
+const GRID_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const DRAG_THRESHOLD = 4; // px the mouse must move before a drag counts
+
+// ---- styles ----
 const Column = styled.div`
   position: relative;
   display: flex;
@@ -25,72 +53,192 @@ const Label = styled.span`
   font-weight: 600;
 `;
 
-const Range = styled.span`
+const Hint = styled.span`
   font-size: 12px;
   color: #b0b0b0;
 `;
 
-const List = styled.div`
-  position: relative;
+const Scroller = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 0 34px 12px;
+  padding: 10px 34px 16px;
 `;
 
-const Highlight = styled.div`
-  position: absolute;
-  left: 34px;
-  right: 34px;
-  border: 1.5px solid #1f1f1f;
-  border-radius: 4px;
-  pointer-events: none;
-`;
-
-const Row = styled.div`
-  display: flex;
-  align-items: stretch;
-  gap: 14px;
-  height: 30px;
-  border-top: 1px solid #f1f1f1;
-  background: ${(props) => props.$color || "transparent"};
+const Grid = styled.div`
+  position: relative;
+  user-select: none;
 `;
 
 const HourLabel = styled.div`
-  flex: none;
-  width: 52px;
-  display: flex;
-  align-items: center;
-  font-size: 12px;
+  position: absolute;
+  left: 0;
+  width: ${GUTTER - 10}px;
+  transform: translateY(-50%);
+  font-size: 11.5px;
   color: #a8a8a8;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;
   white-space: nowrap;
+  text-align: right;
 `;
 
-const Cell = styled.div`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding-left: 12px;
+const Track = styled.div`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: ${GUTTER}px;
+  right: 0;
   border-left: 1px solid #f1f1f1;
 `;
 
-const Input = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  font-size: 14.5px;
-  line-height: 1;
-  color: #161616;
-  padding: 0;
-  font-family: inherit;
-  outline: none;
+const Line = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px ${(p) => (p.$half ? "dashed #f4f4f4" : "solid #efefef")};
+  pointer-events: none;
+`;
 
-  &::placeholder {
-    color: #d2d2d2;
+const Block = styled.div`
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: ${(p) => p.$color};
+  padding: ${(p) => (p.$compact ? "0 9px" : "5px 9px")};
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: ${(p) => (p.$compact ? "row" : "column")};
+  align-items: ${(p) => (p.$compact ? "center" : "stretch")};
+  gap: ${(p) => (p.$compact ? "6px" : "1px")};
+  box-shadow: ${(p) =>
+    p.$active
+      ? "0 0 0 1.5px #1f1f1f"
+      : p.$dropping
+        ? "0 0 0 2px #8f8f8f"
+        : "inset 0 0 0 1px rgba(0, 0, 0, 0.035)"};
+  z-index: ${(p) => (p.$active || p.$dropping ? 3 : 2)};
+  transition: box-shadow 0.12s ease;
+`;
+
+const BlockHead = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+`;
+
+const BlockTitle = styled.span`
+  font-size: 13px;
+  font-weight: 500;
+  color: #161616;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+`;
+
+const BlockTime = styled.span`
+  font-size: 11px;
+  color: #747474;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+`;
+
+const Progress = styled.span`
+  margin-left: auto;
+  flex: none;
+  font-size: 10.5px;
+  color: #747474;
+  font-variant-numeric: tabular-nums;
+`;
+
+const TaskPreview = styled.ul`
+  list-style: none;
+  margin-top: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+`;
+
+const TaskPreviewItem = styled.li`
+  font-size: 12px;
+  line-height: 1.35;
+  color: #3a3a3a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: ${(p) => (p.$done ? "line-through" : "none")};
+  opacity: ${(p) => (p.$done ? 0.45 : 1)};
+
+  &::before {
+    content: "•";
+    margin-right: 6px;
+    color: #8a8a8a;
   }
+`;
+
+const ResizeHandle = styled.div`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 7px;
+  cursor: ns-resize;
+`;
+
+const Draft = styled.div`
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 6px;
+  border: 1.5px dashed #1f1f1f;
+  background: rgba(31, 31, 31, 0.035);
+  padding: 2px 8px;
+  font-size: 11px;
+  color: #444;
+  pointer-events: none;
+  z-index: 4;
+  font-variant-numeric: tabular-nums;
+`;
+
+const NowLine = styled.div`
+  position: absolute;
+  left: ${GUTTER - 4}px;
+  right: 0;
+  height: 0;
+  border-top: 1.5px solid #d9604c;
+  pointer-events: none;
+  z-index: 5;
+
+  &::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: -5px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #d9604c;
+  }
+`;
+
+const NowLabel = styled.div`
+  position: absolute;
+  left: 0;
+  width: ${GUTTER - 10}px;
+  transform: translateY(-50%);
+  text-align: right;
+  font-size: 11px;
+  font-weight: 600;
+  color: #d9604c;
+  font-variant-numeric: tabular-nums;
+  background: #fff;
+  z-index: 5;
+  pointer-events: none;
 `;
 
 const ClearButton = styled.button`
@@ -104,211 +252,318 @@ const ClearButton = styled.button`
   align-self: flex-start;
 `;
 
-const Picker = styled.div`
-  position: absolute;
-  top: 40px;
-  right: 34px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  background: #1f1f1f;
-  border-radius: 10px;
-  padding: 8px 10px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-`;
-
-const PickerLabel = styled.span`
-  font-size: 12px;
-  color: #cfcfcf;
-  white-space: nowrap;
-  margin-right: 2px;
-`;
-
-const ColorDot = styled.button`
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: ${(props) => props.$bg};
-  cursor: pointer;
-  padding: 0;
-`;
-
-const NoneDot = styled.button`
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
-  background: transparent;
-  color: #cfcfcf;
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-`;
-
-const COLORS = [
-  "#dde7d9",
-  "#f6ddd0",
-  "#dbe6f0",
-  "#e3ddf0",
-  "#f5dde2",
-];
-
-function formatHour(h) {
-  const ampm = h < 12 ? "AM" : "PM";
-  let disp = h % 12;
-  if (disp === 0) disp = 12;
-  return `${disp} ${ampm}`;
-}
-
-const HOURS = Array.from({ length: 18 }, (_, i) => i + 5); // 5am..10pm
-
+// ---- component ----
 function Schedule() {
-  const [schedule, setSchedule] = useState({});
-  const [blockColors, setBlockColors] = useState({});
+  const [events, setEvents] = useState(loadEvents);
+  const [editingId, setEditingId] = useState(null);
   const [dragging, setDragging] = useState(false);
-  const [selection, setSelection] = useState(null); // { start, end }
-  const pickerRef = useRef(null);
+  const [draft, setDraft] = useState(null); // { start, end } while drag-creating
+  const [dropTarget, setDropTarget] = useState(null);
+  const [now, setNow] = useState(nowMinutes);
 
+  const scrollRef = useRef(null);
+  const trackRef = useRef(null);
+  const dragRef = useRef(null);
+
+  // persist
   useEffect(() => {
-    const saved = localStorage.getItem("schedule");
-    if (saved) setSchedule(JSON.parse(saved));
-    const savedColors = localStorage.getItem("scheduleColors");
-    if (savedColors) setBlockColors(JSON.parse(savedColors));
+    localStorage.setItem("scheduleEvents", JSON.stringify(events));
+    localStorage.removeItem("schedule");
+    localStorage.removeItem("scheduleColors");
+  }, [events]);
+
+  // tick the "now" line
+  useEffect(() => {
+    // tick once a minute, lined up with the start of each minute
+    let interval;
+    const tick = () => setNow(nowMinutes());
+    const timeout = setTimeout(() => {
+      tick();
+      interval = setInterval(tick, 60 * 1000);
+    }, 60 * 1000 - (Date.now() % (60 * 1000)));
+    return () => {
+      clearTimeout(timeout);
+      clearInterval(interval);
+    };
   }, []);
 
+  // scroll so the current time is in view on load
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const target = toPx(clamp(nowMinutes(), DAY_START, DAY_END)) - HOUR_HEIGHT * 1.5;
+    el.scrollTop = Math.max(0, target);
+  }, []);
+
+  function minuteAt(clientY) {
+    const rect = trackRef.current.getBoundingClientRect();
+    return DAY_START + (clientY - rect.top) / PX_PER_MIN;
+  }
+
+  const updateEvent = useCallback((id, patch) => {
+    setEvents((evs) => evs.map((ev) => (ev.id === id ? { ...ev, ...patch } : ev)));
+  }, []);
+
+  const closeEditor = useCallback(() => setEditingId(null), []);
+
+  function deleteEvent(id) {
+    setEvents((evs) => evs.filter((ev) => ev.id !== id));
+    setEditingId(null);
+  }
+
+  function addItemToEvent(id, item) {
+    setEvents((evs) =>
+      evs.map((ev) =>
+        ev.id === id ? { ...ev, tasks: [...(ev.tasks || []), taskFromItem(item)] } : ev
+      )
+    );
+    broadcastDropped(item);
+  }
+
+  // keep linked tasks in step with their to-do / goal (in every block)
+  useLinkSync(({ source, sourceId, patch }) => {
+    setEvents((evs) =>
+      evs.map((ev) =>
+        (ev.tasks || []).some((t) => t.source === source && t.sourceId === sourceId)
+          ? {
+              ...ev,
+              tasks: ev.tasks.map((t) =>
+                t.source === source && t.sourceId === sourceId ? { ...t, ...patch } : t
+              ),
+            }
+          : ev
+      )
+    );
+  });
+
+  // mouse drag handling (create / move / resize)
   useEffect(() => {
     if (!dragging) return;
-    function handleUp() {
-      setDragging(false);
-    }
-    window.addEventListener("mouseup", handleUp);
-    return () => window.removeEventListener("mouseup", handleUp);
-  }, [dragging]);
 
-  useEffect(() => {
-    if (dragging || !selection) return;
-    function handleOutside(e) {
-      if (pickerRef.current && !pickerRef.current.contains(e.target)) {
-        setSelection(null);
+    function onMove(e) {
+      const d = dragRef.current;
+      if (!d.moved && Math.abs(e.clientY - d.startY) < DRAG_THRESHOLD) return;
+      d.moved = true;
+      const m = minuteAt(e.clientY);
+
+      if (d.type === "create") {
+        const cur = clamp(snapDown(m), DAY_START, DAY_END - SNAP);
+        d.draft = {
+          start: Math.min(d.anchor, cur),
+          end: Math.max(d.anchor, cur) + SNAP,
+        };
+        setDraft(d.draft);
+      } else if (d.type === "move") {
+        const len = d.origEnd - d.origStart;
+        const start = clamp(d.origStart + snapRound(m - d.grab), DAY_START, DAY_END - len);
+        updateEvent(d.id, { start, end: start + len });
+      } else if (d.type === "resize") {
+        const end = clamp(snapRound(m), d.origStart + SNAP, DAY_END);
+        updateEvent(d.id, { end });
       }
     }
-    window.addEventListener("mousedown", handleOutside);
-    return () => window.removeEventListener("mousedown", handleOutside);
-  }, [dragging, selection]);
 
-  function handleChange(hour, value) {
-    const next = { ...schedule, [hour]: value };
-    setSchedule(next);
-    localStorage.setItem("schedule", JSON.stringify(next));
+    function onUp() {
+      const d = dragRef.current;
+      if (d.type === "create") {
+        // a plain click on empty space does nothing; only a drag creates a block
+        if (d.moved && d.draft) {
+          const ev = {
+            id: Date.now(),
+            ...d.draft,
+            title: "",
+            notes: "",
+            tasks: [],
+            color: DEFAULT_COLOR,
+          };
+          setEvents((evs) => [...evs, ev]);
+          setEditingId(ev.id);
+        }
+        setDraft(null);
+      } else if (!d.moved) {
+        setEditingId(d.id);
+      }
+      dragRef.current = null;
+      setDragging(false);
+    }
+
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [dragging, updateEvent]);
+
+  function handleTrackDown(e) {
+    if (e.button !== 0 || e.target !== e.currentTarget) return;
+    e.preventDefault();
+    const anchor = clamp(snapDown(minuteAt(e.clientY)), DAY_START, DAY_END - SNAP);
+    dragRef.current = { type: "create", anchor, startY: e.clientY, moved: false, draft: null };
+    setDragging(true);
+  }
+
+  function handleBlockDown(e, ev, type) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragRef.current = {
+      type,
+      id: ev.id,
+      startY: e.clientY,
+      grab: minuteAt(e.clientY),
+      origStart: ev.start,
+      origEnd: ev.end,
+      moved: false,
+    };
+    setDragging(true);
   }
 
   function handleClearAll() {
-    setSchedule({});
-    setBlockColors({});
-    localStorage.removeItem("schedule");
-    localStorage.removeItem("scheduleColors");
+    setEvents([]);
+    setEditingId(null);
   }
 
-  function startSelect(h) {
-    setDragging(true);
-    setSelection({ start: h, end: h });
-  }
-
-  function extendSelect(h) {
-    if (dragging) setSelection((s) => ({ start: s.start, end: h }));
-  }
-
-  function applyColor(color) {
-    if (!selection) return;
-    const lo = Math.min(selection.start, selection.end);
-    const hi = Math.max(selection.start, selection.end);
-    const next = { ...blockColors };
-    for (let h = lo; h <= hi; h++) next[h] = color;
-    setBlockColors(next);
-    localStorage.setItem("scheduleColors", JSON.stringify(next));
-    setSelection(null);
-  }
-
-  function clearColor() {
-    if (!selection) return;
-    const lo = Math.min(selection.start, selection.end);
-    const hi = Math.max(selection.start, selection.end);
-    const next = { ...blockColors };
-    for (let h = lo; h <= hi; h++) delete next[h];
-    setBlockColors(next);
-    localStorage.setItem("scheduleColors", JSON.stringify(next));
-    setSelection(null);
-  }
-
-  const hasContent =
-    Object.values(schedule).some((text) => text && text.trim()) ||
-    Object.keys(blockColors).length > 0;
-
-  const selLo = selection ? Math.min(selection.start, selection.end) : null;
-  const selHi = selection ? Math.max(selection.start, selection.end) : null;
-  const ROW_HEIGHT = 30;
+  const layout = useMemo(() => layoutEvents(events), [events]);
+  const editing = events.find((ev) => ev.id === editingId);
+  const showNow = now >= DAY_START && now <= DAY_END;
+  const hours = [];
+  for (let h = START_HOUR; h <= END_HOUR; h++) hours.push(h);
 
   return (
     <Column>
       <Header>
         <Label>Schedule</Label>
-        <Range>5 AM &ndash; 10 PM</Range>
+        <Hint>Drag on the calendar to add a block</Hint>
       </Header>
-      <List>
-        {HOURS.map((h) => {
-          const text = schedule[h] || "";
-          const color = blockColors[h];
-          return (
-            <Row
-              key={h}
-              $color={color}
-              onMouseDown={(e) => {
-                if (e.target.tagName === "INPUT") return;
-                startSelect(h);
-              }}
-              onMouseEnter={() => extendSelect(h)}
-            >
-              <HourLabel>{formatHour(h)}</HourLabel>
-              <Cell>
-                <Input
-                  value={text}
-                  onChange={(e) => handleChange(h, e.target.value)}
-                  placeholder="—"
-                />
-              </Cell>
-            </Row>
-          );
-        })}
-        {selection && (
-          <Highlight
-            style={{
-              top: HOURS.indexOf(selLo) * ROW_HEIGHT,
-              height: (selHi - selLo + 1) * ROW_HEIGHT,
-            }}
-          />
-        )}
-      </List>
-      {hasContent && (
-        <ClearButton onClick={handleClearAll}>Clear all</ClearButton>
-      )}
-      {selection && !dragging && (
-        <Picker ref={pickerRef}>
-          <PickerLabel>
-            {formatHour(selLo)} &ndash; {formatHour(selHi + 1)}
-          </PickerLabel>
-          {COLORS.map((c) => (
-            <ColorDot key={c} $bg={c} onClick={() => applyColor(c)} />
+
+      <Scroller ref={scrollRef}>
+        <Grid style={{ height: GRID_HEIGHT }}>
+          {hours.map((h) => (
+            <HourLabel key={h} style={{ top: toPx(h * 60) }}>
+              {formatTime(h * 60)}
+            </HourLabel>
           ))}
-          <NoneDot onClick={clearColor}>&times;</NoneDot>
-        </Picker>
+
+          <Track
+            ref={trackRef}
+            onMouseDown={handleTrackDown}
+            style={{ cursor: dragging ? "ns-resize" : "crosshair" }}
+          >
+            {hours.map((h) => (
+              <Line key={h} style={{ top: toPx(h * 60) }} />
+            ))}
+            {hours.slice(0, -1).map((h) => (
+              <Line key={`${h}-half`} $half style={{ top: toPx(h * 60 + 30) }} />
+            ))}
+
+            {events.map((ev) => {
+              const { col, cols } = layout[ev.id];
+              const mins = ev.end - ev.start;
+              const height = mins * PX_PER_MIN;
+              const compact = mins <= 30;
+              const tasks = ev.tasks || [];
+              const doneCount = tasks.filter((t) => t.done).length;
+              // how many task lines fit under the title + time
+              const room = Math.max(0, Math.floor((height - 40) / 16));
+              return (
+                <Block
+                  key={ev.id}
+                  $color={ev.color}
+                  $compact={compact}
+                  $active={ev.id === editingId}
+                  $dropping={ev.id === dropTarget}
+                  style={{
+                    top: toPx(ev.start) + 1,
+                    height: height - 2,
+                    left: `calc(${(col / cols) * 100}% + 2px)`,
+                    width: `calc(${100 / cols}% - 4px)`,
+                  }}
+                  onMouseDown={(e) => handleBlockDown(e, ev, "move")}
+                  onDragOver={(e) => {
+                    if (!hasTodoDrag(e)) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "copy";
+                    if (dropTarget !== ev.id) setDropTarget(ev.id);
+                  }}
+                  onDragLeave={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget)) setDropTarget(null);
+                  }}
+                  onDrop={(e) => {
+                    setDropTarget(null);
+                    const item = readDroppedTodo(e);
+                    if (!item) return;
+                    e.preventDefault();
+                    addItemToEvent(ev.id, item);
+                  }}
+                >
+                  {compact ? (
+                    <>
+                      {ev.title && <BlockTitle>{ev.title}</BlockTitle>}
+                      <BlockTime>{formatRange(ev.start, ev.end)}</BlockTime>
+                      {tasks.length > 0 && (
+                        <Progress>
+                          {doneCount}/{tasks.length}
+                        </Progress>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <BlockHead>
+                        <BlockTitle>{ev.title || "Untitled"}</BlockTitle>
+                        {tasks.length > 0 && (
+                          <Progress>
+                            {doneCount}/{tasks.length}
+                          </Progress>
+                        )}
+                      </BlockHead>
+                      <BlockTime>{formatRange(ev.start, ev.end)}</BlockTime>
+                      {room > 0 && tasks.length > 0 && (
+                        <TaskPreview>
+                          {tasks.slice(0, room).map((t) => (
+                            <TaskPreviewItem key={t.id} $done={t.done}>
+                              {t.text}
+                            </TaskPreviewItem>
+                          ))}
+                        </TaskPreview>
+                      )}
+                    </>
+                  )}
+                  <ResizeHandle onMouseDown={(e) => handleBlockDown(e, ev, "resize")} />
+                </Block>
+              );
+            })}
+
+            {draft && (
+              <Draft
+                style={{
+                  top: toPx(draft.start),
+                  height: (draft.end - draft.start) * PX_PER_MIN,
+                }}
+              >
+                {formatRange(draft.start, draft.end)}
+              </Draft>
+            )}
+          </Track>
+
+          {showNow && (
+            <>
+              <NowLine style={{ top: toPx(now) }} />
+              <NowLabel style={{ top: toPx(now) }}>{formatTime(now, false)}</NowLabel>
+            </>
+          )}
+        </Grid>
+      </Scroller>
+
+      {events.length > 0 && <ClearButton onClick={handleClearAll}>Clear all</ClearButton>}
+
+      {editing && (
+        <BlockEditor
+          event={editing}
+          onChange={(patch) => updateEvent(editing.id, patch)}
+          onDelete={() => deleteEvent(editing.id)}
+          onClose={closeEditor}
+        />
       )}
     </Column>
   );

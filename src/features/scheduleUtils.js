@@ -1,0 +1,163 @@
+// ---- time grid settings ----
+export const START_HOUR = 5; // 5 AM
+export const END_HOUR = 23; // 11 PM
+export const HOUR_HEIGHT = 48; // px per hour -> 12px per quarter
+export const SNAP = 15; // minutes
+export const DAY_START = START_HOUR * 60;
+export const DAY_END = END_HOUR * 60;
+export const PX_PER_MIN = HOUR_HEIGHT / 60;
+
+// Soft, muted pastels that share a similar lightness so they sit together.
+export const COLORS = [
+  { name: "Sage", value: "#e1e9df" },
+  { name: "Mist", value: "#dde6ee" },
+  { name: "Lavender", value: "#e6e2ef" },
+  { name: "Rose", value: "#f0e2e5" },
+  { name: "Sand", value: "#efe9dd" },
+  { name: "Stone", value: "#e9e8e5" },
+];
+export const DEFAULT_COLOR = COLORS[0].value;
+export const NEUTRAL = COLORS[COLORS.length - 1].value;
+
+// Old palette -> new palette, so saved blocks keep a matching feel.
+const COLOR_MIGRATION = {
+  "#dde7d9": "#e1e9df",
+  "#f6ddd0": "#efe9dd",
+  "#dbe6f0": "#dde6ee",
+  "#e3ddf0": "#e6e2ef",
+  "#f5dde2": "#f0e2e5",
+  "#ecebe8": "#e9e8e5",
+};
+
+// Drag payload for to-dos and goals: { source: "todo" | "goal", sourceId, text, done }
+export const TODO_DRAG_TYPE = "application/x-todo";
+
+export function setDragItem(e, item) {
+  e.dataTransfer.setData(TODO_DRAG_TYPE, JSON.stringify(item));
+  e.dataTransfer.setData("text/plain", item.text);
+  e.dataTransfer.effectAllowed = "copy";
+}
+
+// Goals stay linked to their task copy; to-dos simply move into the block.
+export function taskFromItem(item) {
+  const task = { id: Date.now() + Math.random(), text: item.text, done: !!item.done };
+  if (item.source === "goal") {
+    task.source = item.source;
+    task.sourceId = item.sourceId;
+  }
+  return task;
+}
+
+export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const snapDown = (m) => Math.floor(m / SNAP) * SNAP;
+export const snapRound = (m) => Math.round(m / SNAP) * SNAP;
+export const toPx = (min) => (min - DAY_START) * PX_PER_MIN;
+
+export function formatTime(min, withAmPm = true) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  let disp = h % 12;
+  if (disp === 0) disp = 12;
+  const base = m ? `${disp}:${String(m).padStart(2, "0")}` : `${disp}`;
+  return withAmPm ? `${base} ${h < 12 || h === 24 ? "AM" : "PM"}` : base;
+}
+
+export function formatRange(start, end) {
+  const samePeriod = start < 720 === end < 720;
+  return samePeriod
+    ? `${formatTime(start, false)} – ${formatTime(end)}`
+    : `${formatTime(start)} – ${formatTime(end)}`;
+}
+
+export function formatDuration(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+}
+
+export function nowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+export const TIME_OPTIONS = [];
+for (let m = DAY_START; m <= DAY_END; m += SNAP) TIME_OPTIONS.push(m);
+
+// Side-by-side columns for overlapping blocks.
+export function layoutEvents(events) {
+  const sorted = [...events].sort((a, b) => a.start - b.start || b.end - a.end);
+  const result = {};
+  let cluster = [];
+  let columns = [];
+  let clusterEnd = -1;
+
+  function flush() {
+    cluster.forEach((id) => (result[id].cols = columns.length));
+    cluster = [];
+    columns = [];
+  }
+
+  for (const ev of sorted) {
+    if (ev.start >= clusterEnd) flush();
+    let col = columns.findIndex((end) => end <= ev.start);
+    if (col === -1) {
+      col = columns.length;
+      columns.push(ev.end);
+    } else {
+      columns[col] = ev.end;
+    }
+    result[ev.id] = { col };
+    cluster.push(ev.id);
+    clusterEnd = Math.max(clusterEnd, ev.end);
+  }
+  flush();
+  return result;
+}
+
+function normalize(ev) {
+  return {
+    title: "",
+    notes: "",
+    tasks: [],
+    ...ev,
+    color: COLOR_MIGRATION[ev.color] || ev.color || NEUTRAL,
+  };
+}
+
+// Load saved blocks, converting the old hour-by-hour format if needed.
+export function loadEvents() {
+  const saved = localStorage.getItem("scheduleEvents");
+  if (saved) return JSON.parse(saved).map(normalize);
+
+  const oldText = JSON.parse(localStorage.getItem("schedule") || "{}");
+  const oldColors = JSON.parse(localStorage.getItem("scheduleColors") || "{}");
+  const events = [];
+  let id = Date.now();
+  for (let h = START_HOUR; h < END_HOUR; h++) {
+    const text = (oldText[h] || "").trim();
+    const color = oldColors[h];
+    if (!text && !color) continue;
+    const prev = events[events.length - 1];
+    if (prev && prev.end === h * 60 && color && prev.color === color && !text) {
+      prev.end += 60;
+      continue;
+    }
+    events.push({ id: id++, start: h * 60, end: (h + 1) * 60, title: text, color });
+  }
+  return events.map(normalize);
+}
+
+export function readDroppedTodo(e) {
+  const raw = e.dataTransfer.getData(TODO_DRAG_TYPE);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function hasTodoDrag(e) {
+  return Array.from(e.dataTransfer.types).includes(TODO_DRAG_TYPE);
+}

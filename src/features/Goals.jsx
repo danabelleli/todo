@@ -1,6 +1,8 @@
 /* eslint-disable react/prop-types */
 import styled from "styled-components";
 import { useEffect, useState } from "react";
+import DragHandle from "./DragHandle";
+import { broadcastChange, useLinkSync } from "./linkSync";
 
 const Section = styled.div`
   flex: none;
@@ -18,10 +20,16 @@ const Label = styled.div`
 `;
 
 const Row = styled.div`
+  position: relative;
   display: flex;
   align-items: center;
   gap: 13px;
   margin-bottom: 10px;
+  opacity: ${(props) => (props.$dragging ? 0.4 : 1)};
+
+  &:hover [data-handle] {
+    opacity: 1;
+  }
 `;
 
 const Circle = styled.button`
@@ -84,20 +92,26 @@ const ClearButton = styled.button`
   padding: 0;
 `;
 
-const DEFAULT_GOALS = [
-  { text: "", done: false },
-  { text: "", done: false },
-  { text: "", done: false },
-];
+function makeGoals() {
+  const base = Date.now();
+  return [0, 1, 2].map((i) => ({ id: base + i, text: "", done: false }));
+}
 
 function Goals() {
-  const [goals, setGoals] = useState(DEFAULT_GOALS);
+  const [goals, setGoals] = useState(makeGoals);
+  const [draggingId, setDraggingId] = useState(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("goals");
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length === 3) setGoals(parsed);
+      if (Array.isArray(parsed) && parsed.length === 3) {
+        // older saves have no ids; give them stable ones
+        const base = Date.now();
+        const withIds = parsed.map((g, i) => ({ id: base + i, ...g }));
+        setGoals(withIds);
+        localStorage.setItem("goals", JSON.stringify(withIds));
+      }
     }
   }, []);
 
@@ -106,16 +120,29 @@ function Goals() {
     localStorage.setItem("goals", JSON.stringify(next));
   }
 
+  // the linked copy inside a schedule block was checked or edited
+  useLinkSync(({ source, sourceId, patch }) => {
+    if (source !== "goal") return;
+    setGoals((current) => {
+      const next = current.map((g) => (g.id === sourceId ? { ...g, ...patch } : g));
+      localStorage.setItem("goals", JSON.stringify(next));
+      return next;
+    });
+  });
+
   function handleChange(i, value) {
     update(goals.map((g, j) => (j === i ? { ...g, text: value } : g)));
+    broadcastChange("goal", goals[i].id, { text: value });
   }
 
   function handleToggle(i) {
+    const goal = goals[i];
     update(goals.map((g, j) => (j === i ? { ...g, done: !g.done } : g)));
+    broadcastChange("goal", goal.id, { done: !goal.done });
   }
 
   function handleClearAll() {
-    update(DEFAULT_GOALS);
+    update(makeGoals());
   }
 
   const hasContent = goals.some((g) => g.text || g.done);
@@ -124,7 +151,14 @@ function Goals() {
     <Section>
       <Label>Top goals for today</Label>
       {goals.map((g, i) => (
-        <Row key={i}>
+        <Row key={g.id} $dragging={draggingId === g.id}>
+          {g.text.trim() && (
+            <DragHandle
+              item={{ source: "goal", sourceId: g.id, text: g.text.trim(), done: g.done }}
+              onDragStart={() => setDraggingId(g.id)}
+              onDragEnd={() => setDraggingId(null)}
+            />
+          )}
           <Circle onClick={() => handleToggle(i)}>
             {g.done && <Check>&#10003;</Check>}
           </Circle>

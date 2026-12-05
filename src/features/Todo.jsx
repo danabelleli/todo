@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
+import { useDropSync } from "./linkSync";
 
 const Section = styled.div`
   flex: 1;
@@ -76,8 +77,8 @@ const List = styled.ul`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin: 0 -6px;
-  padding: 0 6px;
+  margin: 0 -6px 0 -22px;
+  padding: 0 6px 0 22px;
 `;
 
 const Empty = styled.div`
@@ -128,9 +129,24 @@ function Todo() {
     });
   }
 
+  // a to-do dragged into a schedule block moves there
+  useDropSync((item) => {
+    if (item.source === "todo") handleDelete(item.sourceId);
+  });
+
   function handleDelete(id) {
     setTodos((todos) => {
       const updatedTodos = todos.filter((todo) => todo.id !== id);
+      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      return updatedTodos;
+    });
+  }
+
+  function handleEdit(id, content) {
+    setTodos((todos) => {
+      const updatedTodos = todos.map((todo) =>
+        todo.id === id ? { ...todo, content } : todo
+      );
       localStorage.setItem("todos", JSON.stringify(updatedTodos));
       return updatedTodos;
     });
@@ -180,6 +196,7 @@ function Todo() {
             key={todo.id}
             onToggle={handleToggle}
             onDelete={handleDelete}
+            onEdit={handleEdit}
           />
         ))}
         {todos.length === 0 && <Empty>Nothing yet.</Empty>}
