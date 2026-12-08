@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import styled from "styled-components";
-import { setDragItem } from "./scheduleUtils";
+import { clearDragItem, setDragItem } from "./scheduleUtils";
 
 // The ⋮⋮ grip shown to the left of a row on hover. The row it sits in needs
 // `position: relative` and a `&:hover [data-handle] { opacity: 1; }` rule.
@@ -25,17 +25,20 @@ const Grip = styled.span`
   }
 `;
 
-function DragHandle({ item, onDragStart, onDragEnd }) {
+function DragHandle({ item, title = "Drag onto a schedule block", onDragStart, onDragEnd }) {
   return (
     <Grip
       data-handle
       draggable
-      title="Drag onto a schedule block"
+      title={title}
       onDragStart={(e) => {
         setDragItem(e, item);
         onDragStart?.();
       }}
-      onDragEnd={() => onDragEnd?.()}
+      onDragEnd={() => {
+        clearDragItem();
+        onDragEnd?.();
+      }}
     >
       ⋮⋮
     </Grip>

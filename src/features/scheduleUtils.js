@@ -38,21 +38,41 @@ const COLOR_MIGRATION = {
   "#e9e8e5": "#e8e8ee",
 };
 
-// Drag payload for to-dos and goals: { source: "todo" | "goal", sourceId, text, done }
+// Drag payload for to-dos, goals and block tasks:
+// { source: "todo" | "goal" | "block", sourceId, text, done }
+// Block tasks also carry taskId and, if linked to a goal, link: { source, sourceId }.
 export const TODO_DRAG_TYPE = "application/x-todo";
+// Extra type set only for block tasks, so the to-do list can tell during dragover.
+export const BLOCK_TASK_DRAG_TYPE = "application/x-block-task";
+
+// The item being dragged right now (dataTransfer can't be read during dragover).
+let activeDragItem = null;
 
 export function setDragItem(e, item) {
+  activeDragItem = item;
   e.dataTransfer.setData(TODO_DRAG_TYPE, JSON.stringify(item));
+  if (item.source === "block") e.dataTransfer.setData(BLOCK_TASK_DRAG_TYPE, "1");
   e.dataTransfer.setData("text/plain", item.text);
-  e.dataTransfer.effectAllowed = "copy";
+  e.dataTransfer.effectAllowed = "copyMove";
+}
+
+export function clearDragItem() {
+  activeDragItem = null;
+}
+
+// True while a task is being dragged out of this very block.
+export function isDragFromBlock(blockId) {
+  return activeDragItem?.source === "block" && activeDragItem.sourceId === blockId;
 }
 
 // Goals stay linked to their task copy; to-dos simply move into the block.
+// A task moved between blocks keeps its goal link.
 export function taskFromItem(item) {
   const task = { id: Date.now() + Math.random(), text: item.text, done: !!item.done };
-  if (item.source === "goal") {
-    task.source = item.source;
-    task.sourceId = item.sourceId;
+  const link = item.source === "goal" ? item : item.link;
+  if (link) {
+    task.source = link.source;
+    task.sourceId = link.sourceId;
   }
   return task;
 }
@@ -169,4 +189,8 @@ export function readDroppedTodo(e) {
 
 export function hasTodoDrag(e) {
   return Array.from(e.dataTransfer.types).includes(TODO_DRAG_TYPE);
+}
+
+export function hasBlockTaskDrag(e) {
+  return Array.from(e.dataTransfer.types).includes(BLOCK_TASK_DRAG_TYPE);
 }

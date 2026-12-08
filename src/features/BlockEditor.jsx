@@ -8,10 +8,12 @@ import {
   formatDuration,
   formatTime,
   hasTodoDrag,
+  isDragFromBlock,
   readDroppedTodo,
   taskFromItem,
 } from "./scheduleUtils";
 import { broadcastChange, broadcastDropped } from "./linkSync";
+import DragHandle from "./DragHandle";
 
 const Backdrop = styled.div`
   position: absolute;
@@ -136,13 +138,17 @@ const SectionMeta = styled.span`
 `;
 
 const TaskRow = styled.div`
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 5px 0;
   border-bottom: 1px solid #f3f3f3;
 
-  &:hover button[data-remove] {
+  opacity: ${(p) => (p.$dragging ? 0.4 : 1)};
+
+  &:hover button[data-remove],
+  &:hover [data-handle] {
     opacity: 1;
   }
 `;
@@ -326,6 +332,7 @@ function SmartNotes({ value, onChange }) {
 function BlockEditor({ event, onChange, onDelete, onClose }) {
   const [newTask, setNewTask] = useState("");
   const [dropping, setDropping] = useState(false);
+  const [draggingId, setDraggingId] = useState(null);
   const tasks = event.tasks || [];
 
   useEffect(() => {
@@ -353,7 +360,7 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
       <Card
         $dropping={dropping}
         onDragOver={(e) => {
-          if (!hasTodoDrag(e)) return;
+          if (!hasTodoDrag(e) || isDragFromBlock(event.id)) return;
           e.preventDefault();
           setDropping(true);
         }}
@@ -363,7 +370,7 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
         onDrop={(e) => {
           setDropping(false);
           const item = readDroppedTodo(e);
-          if (!item) return;
+          if (!item || (item.source === "block" && item.sourceId === event.id)) return;
           e.preventDefault();
           setTasks([...tasks, taskFromItem(item)]);
           broadcastDropped(item);
@@ -431,7 +438,20 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
               )}
             </SectionLabel>
             {tasks.map((t) => (
-              <TaskRow key={t.id}>
+              <TaskRow key={t.id} $dragging={draggingId === t.id}>
+                <DragHandle
+                  title="Drag to the to-do list or another block"
+                  item={{
+                    source: "block",
+                    sourceId: event.id,
+                    taskId: t.id,
+                    text: t.text,
+                    done: t.done,
+                    link: t.source ? { source: t.source, sourceId: t.sourceId } : undefined,
+                  }}
+                  onDragStart={() => setDraggingId(t.id)}
+                  onDragEnd={() => setDraggingId(null)}
+                />
                 <CheckButton
                   $done={t.done}
                   onClick={() => {
@@ -472,7 +492,7 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
                 }}
               />
             </AddRow>
-            <DropHint>Tip: drag a to-do or goal onto a block or here.</DropHint>
+            <DropHint>Tip: drag a to-do or goal onto a block or here, or drag a task back to your to-dos.</DropHint>
           </div>
 
           <div>

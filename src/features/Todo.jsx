@@ -1,7 +1,8 @@
 import styled from "styled-components";
 import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
-import { useDropSync } from "./linkSync";
+import { broadcastDropped, useDropSync } from "./linkSync";
+import { hasBlockTaskDrag, readDroppedTodo } from "./scheduleUtils";
 
 const Section = styled.div`
   flex: 1;
@@ -10,6 +11,9 @@ const Section = styled.div`
   flex-direction: column;
   padding: 14px 34px 16px;
   border-top: 1px solid #efefef;
+  outline: ${(p) => (p.$dropping ? "2px dashed #9a9a9a" : "none")};
+  outline-offset: -6px;
+  border-radius: 10px;
 `;
 
 const Header = styled.div`
@@ -103,6 +107,7 @@ const ClearButton = styled.button`
 function Todo() {
   const [todos, setTodos] = useState([]);
   const [content, setContent] = useState("");
+  const [dropping, setDropping] = useState(false);
 
   useEffect(() => {
     const savedTodos = localStorage.getItem("todos");
@@ -133,6 +138,16 @@ function Todo() {
   useDropSync((item) => {
     if (item.source === "todo") handleDelete(item.sourceId);
   });
+
+  // a task dragged out of a schedule block becomes a to-do again
+  function handleDropFromBlock(e) {
+    setDropping(false);
+    const item = readDroppedTodo(e);
+    if (!item || item.source !== "block") return;
+    e.preventDefault();
+    handleAddTodo({ content: item.text, isChecked: !!item.done, id: Date.now() });
+    broadcastDropped(item);
+  }
 
   function handleDelete(id) {
     setTodos((todos) => {
@@ -173,7 +188,19 @@ function Todo() {
     todos.length === 0 ? "" : left === 0 ? "all done" : `${left} left`;
 
   return (
-    <Section>
+    <Section
+      $dropping={dropping}
+      onDragOver={(e) => {
+        if (!hasBlockTaskDrag(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "move";
+        if (!dropping) setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false);
+      }}
+      onDrop={handleDropFromBlock}
+    >
       <Header>
         <Label>To-dos</Label>
         <Count>{countLabel}</Count>

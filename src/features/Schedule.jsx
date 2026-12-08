@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BlockEditor from "./BlockEditor";
-import { broadcastDropped, useLinkSync } from "./linkSync";
+import { broadcastDropped, useDropSync, useLinkSync } from "./linkSync";
 import {
   DAY_END,
   DAY_START,
@@ -15,6 +15,7 @@ import {
   formatRange,
   formatTime,
   hasTodoDrag,
+  isDragFromBlock,
   layoutEvents,
   loadEvents,
   nowMinutes,
@@ -320,6 +321,18 @@ function Schedule() {
     broadcastDropped(item);
   }
 
+  // a task dragged out of a block (to the to-do list or another block) leaves it
+  useDropSync((item) => {
+    if (item.source !== "block") return;
+    setEvents((evs) =>
+      evs.map((ev) =>
+        ev.id === item.sourceId
+          ? { ...ev, tasks: (ev.tasks || []).filter((t) => t.id !== item.taskId) }
+          : ev
+      )
+    );
+  });
+
   // keep linked tasks in step with their to-do / goal (in every block)
   useLinkSync(({ source, sourceId, patch }) => {
     setEvents((evs) =>
@@ -481,7 +494,7 @@ function Schedule() {
                   }}
                   onMouseDown={(e) => handleBlockDown(e, ev, "move")}
                   onDragOver={(e) => {
-                    if (!hasTodoDrag(e)) return;
+                    if (!hasTodoDrag(e) || isDragFromBlock(ev.id)) return;
                     e.preventDefault();
                     e.dataTransfer.dropEffect = "copy";
                     if (dropTarget !== ev.id) setDropTarget(ev.id);
@@ -492,7 +505,7 @@ function Schedule() {
                   onDrop={(e) => {
                     setDropTarget(null);
                     const item = readDroppedTodo(e);
-                    if (!item) return;
+                    if (!item || (item.source === "block" && item.sourceId === ev.id)) return;
                     e.preventDefault();
                     addItemToEvent(ev.id, item);
                   }}

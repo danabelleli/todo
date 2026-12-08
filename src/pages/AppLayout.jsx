@@ -1,8 +1,15 @@
 import styled from "styled-components";
+import { useEffect, useState } from "react";
 import Title from "../features/Title";
 import Goals from "../features/Goals";
 import Todo from "../features/Todo";
 import Schedule from "../features/Schedule";
+import BrainDump from "../features/BrainDump";
+
+const TABS = [
+  { id: "planner", label: "Planner", color: "#d4e7fb" },
+  { id: "braindump", label: "Brain dump", color: "#faefc4" },
+];
 
 const Page = styled.div`
   height: 100vh;
@@ -10,13 +17,16 @@ const Page = styled.div`
   background: #eceae6;
   font-family: "Work Sans", system-ui, sans-serif;
   color: #1a1a1a;
-  padding: 26px;
+  padding: 26px 8px 26px 26px;
   display: flex;
   overflow: hidden;
 `;
 
 const Card = styled.div`
+  position: relative;
+  z-index: 1;
   flex: 1;
+  min-width: 0;
   background: #ffffff;
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 24px 60px -32px rgba(20, 20, 20, 0.28);
@@ -39,19 +49,78 @@ const LeftColumn = styled.div`
   border-right: 1px solid #efefef;
 `;
 
+// notebook divider tabs sticking out of the card's right edge
+const TabRail = styled.nav`
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 96px;
+`;
+
+const Tab = styled.button`
+  position: relative;
+  z-index: ${(p) => (p.$active ? 2 : 0)};
+  width: 36px;
+  margin-left: -4px;
+  padding: 20px 0 20px 4px;
+  border: none;
+  border-radius: 0 10px 10px 0;
+  cursor: pointer;
+  writing-mode: vertical-rl;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: ${(p) => (p.$active ? "#161616" : "#6f6f6f")};
+  background: ${(p) => (p.$active ? "#ffffff" : p.$color)};
+  box-shadow: ${(p) =>
+    p.$active
+      ? "4px 6px 14px -8px rgba(20, 20, 20, 0.25)"
+      : "inset 6px 0 8px -6px rgba(20, 20, 20, 0.18)"};
+  transition: background 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    color: #161616;
+  }
+`;
+
 function AppLayout() {
+  const [tab, setTab] = useState(() => localStorage.getItem("activeTab") || "planner");
+
+  useEffect(() => {
+    localStorage.setItem("activeTab", tab);
+  }, [tab]);
+
   return (
     <Page>
       <Card>
         <Title />
-        <Body>
-          <LeftColumn>
-            <Goals />
-            <Todo />
-          </LeftColumn>
-          <Schedule />
-        </Body>
+        {tab === "planner" ? (
+          <Body>
+            <LeftColumn>
+              <Goals />
+              <Todo />
+            </LeftColumn>
+            <Schedule />
+          </Body>
+        ) : (
+          <BrainDump />
+        )}
       </Card>
+      <TabRail>
+        {TABS.map((t) => (
+          <Tab
+            key={t.id}
+            $active={tab === t.id}
+            $color={t.color}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </Tab>
+        ))}
+      </TabRail>
     </Page>
   );
 }
