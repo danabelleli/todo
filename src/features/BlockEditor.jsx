@@ -4,9 +4,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   COLORS,
   DAY_END,
-  TIME_OPTIONS,
+  DAY_START,
+  SNAP,
   formatDuration,
-  formatTime,
   hasTodoDrag,
   isDragFromBlock,
   readDroppedTodo,
@@ -14,6 +14,7 @@ import {
 } from "./scheduleUtils";
 import { broadcastChange, broadcastDropped } from "./linkSync";
 import DragHandle from "./DragHandle";
+import TimePicker from "./TimePicker";
 
 const Backdrop = styled.div`
   position: absolute;
@@ -85,20 +86,17 @@ const MetaRow = styled.div`
   color: #8a8a8a;
 `;
 
-const Select = styled.select`
-  background: #f6f5f3;
-  color: #161616;
-  border: 1px solid #ecebe8;
-  border-radius: 7px;
-  font-family: inherit;
-  font-size: 13px;
-  padding: 4px 6px;
-  outline: none;
-  cursor: pointer;
+const TimeLabel = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  color: #8a8a8a;
+`;
 
-  &:focus {
-    border-color: #bdbdbd;
-  }
+const Duration = styled.span`
+  align-self: flex-end;
+  padding-bottom: 9px;
 `;
 
 const Swatches = styled.div`
@@ -385,33 +383,29 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
               value={event.title}
               onChange={(e) => onChange({ title: e.target.value })}
             />
-            <MetaRow style={{ marginTop: 10 }}>
-              <Select
-                value={event.start}
-                onChange={(e) => {
-                  const start = Number(e.target.value);
-                  const len = event.end - event.start;
-                  onChange({ start, end: Math.min(start + len, DAY_END) });
-                }}
-              >
-                {TIME_OPTIONS.slice(0, -1).map((m) => (
-                  <option key={m} value={m}>
-                    {formatTime(m)}
-                  </option>
-                ))}
-              </Select>
-              &ndash;
-              <Select
-                value={event.end}
-                onChange={(e) => onChange({ end: Number(e.target.value) })}
-              >
-                {TIME_OPTIONS.filter((m) => m > event.start).map((m) => (
-                  <option key={m} value={m}>
-                    {formatTime(m)}
-                  </option>
-                ))}
-              </Select>
-              <span>{formatDuration(event.end - event.start)}</span>
+            <MetaRow style={{ marginTop: 12, alignItems: "flex-start", gap: "8px 12px" }}>
+              <TimeLabel>
+                Start
+                <TimePicker
+                  value={event.start}
+                  min={DAY_START}
+                  max={DAY_END - SNAP}
+                  onChange={(start) => {
+                    const len = event.end - event.start;
+                    onChange({ start, end: Math.min(start + len, DAY_END) });
+                  }}
+                />
+              </TimeLabel>
+              <TimeLabel>
+                End
+                <TimePicker
+                  value={event.end}
+                  min={event.start + SNAP}
+                  max={DAY_END}
+                  onChange={(end) => onChange({ end })}
+                />
+              </TimeLabel>
+              <Duration>{formatDuration(event.end - event.start)}</Duration>
             </MetaRow>
             <MetaRow style={{ marginTop: 12 }}>
               <Swatches>

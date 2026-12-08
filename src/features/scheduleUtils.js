@@ -110,9 +110,6 @@ export function nowMinutes() {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-export const TIME_OPTIONS = [];
-for (let m = DAY_START; m <= DAY_END; m += SNAP) TIME_OPTIONS.push(m);
-
 // Side-by-side columns for overlapping blocks.
 export function layoutEvents(events) {
   const sorted = [...events].sort((a, b) => a.start - b.start || b.end - a.end);
