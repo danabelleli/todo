@@ -5,6 +5,7 @@ import Goals from "../features/Goals";
 import Todo from "../features/Todo";
 import Schedule from "../features/Schedule";
 import BrainDump from "../features/BrainDump";
+import { NARROW, STACKED } from "../features/breakpoints";
 
 const TABS = [
   { id: "planner", label: "Planner", color: "#d4e7fb" },
@@ -13,13 +14,18 @@ const TABS = [
 
 const Page = styled.div`
   height: 100vh;
-  width: 100vw;
+  width: 100%;
   background: #eceae6;
   font-family: "Work Sans", system-ui, sans-serif;
   color: #1a1a1a;
   padding: 26px 8px 26px 26px;
   display: flex;
+  justify-content: center;
   overflow: hidden;
+
+  ${NARROW} {
+    padding: 10px 4px 10px 10px;
+  }
 `;
 
 const Card = styled.div`
@@ -27,26 +33,46 @@ const Card = styled.div`
   z-index: 1;
   flex: 1;
   min-width: 0;
+  max-width: 1900px;
   background: #ffffff;
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(20, 20, 20, 0.05), 0 24px 60px -32px rgba(20, 20, 20, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+
+  /* the block editor covers the whole window here, so lift it above the tabs */
+  ${STACKED} {
+    &:has([data-block-editor]) {
+      z-index: 3;
+    }
+  }
 `;
 
 const Body = styled.div`
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1.35fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   min-height: 0;
+
+  ${STACKED} {
+    display: block;
+    overflow-y: auto;
+  }
 `;
 
 const LeftColumn = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
   border-right: 1px solid #efefef;
+
+  ${STACKED} {
+    overflow: visible;
+    border-right: none;
+    border-bottom: 1px solid #efefef;
+  }
 `;
 
 // notebook divider tabs sticking out of the card's right edge
@@ -62,6 +88,10 @@ const Tab = styled.button`
   position: relative;
   z-index: ${(p) => (p.$active ? 2 : 0)};
   width: 36px;
+
+  ${NARROW} {
+    width: 28px;
+  }
   margin-left: -4px;
   padding: 20px 0 20px 4px;
   border: none;

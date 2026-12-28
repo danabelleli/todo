@@ -1,20 +1,26 @@
 import styled from "styled-components";
 import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
+import { STACKED } from "./breakpoints";
 import PrimaryButton from "./PrimaryButton";
 import { broadcastDropped, useDropSync, useReturnSync } from "./linkSync";
 import { hasBlockTaskDrag, readDroppedTodo } from "./scheduleUtils";
 
 const Section = styled.div`
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 0;
+  min-height: 240px; /* on short windows the whole column scrolls instead */
   display: flex;
   flex-direction: column;
-  padding: 14px 34px 16px;
+  padding: 14px var(--side) 16px;
   border-top: 1px solid #efefef;
   outline: ${(p) => (p.$dropping ? "2px dashed #9a9a9a" : "none")};
   outline-offset: -6px;
   border-radius: 10px;
+
+  ${STACKED} {
+    flex: none;
+    min-height: 0;
+  }
 `;
 
 const Header = styled.div`
@@ -48,6 +54,7 @@ const Form = styled.form`
 
 const Input = styled.input`
   flex: 1;
+  min-width: 0;
   border: none;
   border-bottom: 1.5px solid #e7e7e7;
   background: transparent;
@@ -72,6 +79,10 @@ const List = styled.ul`
   overflow-y: auto;
   margin: 0 -6px 0 -22px;
   padding: 0 6px 0 22px;
+
+  ${STACKED} {
+    max-height: 45vh;
+  }
 `;
 
 const Empty = styled.div`

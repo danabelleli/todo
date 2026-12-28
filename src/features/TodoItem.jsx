@@ -46,6 +46,8 @@ const Check = styled.span`
 
 const Text = styled.span`
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 15px;
   line-height: 1.4;
   color: #161616;

@@ -6,7 +6,7 @@ import { broadcastChange, useLinkSync } from "./linkSync";
 
 const Section = styled.div`
   flex: none;
-  padding: 16px 34px 14px;
+  padding: 16px var(--side) 14px;
 `;
 
 const Label = styled.div`
@@ -61,6 +61,7 @@ const Check = styled.span`
 
 const Input = styled.input`
   flex: 1;
+  min-width: 0;
   border: none;
   border-bottom: 1.5px solid transparent;
   background: transparent;

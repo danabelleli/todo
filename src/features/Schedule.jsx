@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NARROW, STACKED } from "./breakpoints";
 import BlockEditor from "./BlockEditor";
 import { broadcastDropped, broadcastReturned, useDropSync, useLinkSync } from "./linkSync";
 import {
@@ -39,6 +40,10 @@ const Column = styled.div`
   display: flex;
   flex-direction: column;
   min-height: 0;
+
+  ${STACKED} {
+    height: max(360px, calc(100vh - 170px));
+  }
 `;
 
 const Header = styled.div`
@@ -46,7 +51,7 @@ const Header = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 34px 8px;
+  padding: 16px var(--side) 8px;
 `;
 
 const Label = styled.span`
@@ -60,13 +65,17 @@ const Label = styled.span`
 const Hint = styled.span`
   font-size: 12px;
   color: #b0b0b0;
+
+  ${NARROW} {
+    display: none;
+  }
 `;
 
 const Scroller = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px 34px 16px;
+  padding: 10px var(--side) 16px;
 `;
 
 const Grid = styled.div`
@@ -254,7 +263,7 @@ const ClearButton = styled.button`
   cursor: pointer;
   font-size: 13px;
   color: #a0a0a0;
-  padding: 0 34px 12px;
+  padding: 0 var(--side) 12px;
   align-self: flex-start;
 `;
 

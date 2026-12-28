@@ -1,6 +1,7 @@
 /* eslint-disable react/prop-types */
 import styled from "styled-components";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NARROW } from "./breakpoints";
 import ColorWheel from "./ColorWheel";
 import { COLORS, clamp, isDark } from "./scheduleUtils";
 
@@ -21,7 +22,7 @@ const Header = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 34px 12px;
+  padding: 16px var(--side) 12px;
 `;
 
 const Label = styled.span`
@@ -41,6 +42,10 @@ const HeaderRight = styled.div`
 const Hint = styled.span`
   font-size: 12px;
   color: #b0b0b0;
+
+  ${NARROW} {
+    display: none;
+  }
 `;
 
 const AddButton = styled.button`
@@ -59,7 +64,7 @@ const Board = styled.div`
   position: relative;
   flex: 1;
   min-height: 0;
-  margin: 0 34px 26px;
+  margin: 0 var(--side) 26px;
   border-radius: 12px;
   border: 1px solid #f0efec;
   background-color: #fbfaf8;

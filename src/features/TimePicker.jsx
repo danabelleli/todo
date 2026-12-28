@@ -6,6 +6,7 @@ import { ClockIcon } from "@heroicons/react/24/outline";
 import { clamp, formatTime } from "./scheduleUtils";
 
 const PANEL_HEIGHT = 232;
+const PANEL_WIDTH = 184;
 
 const Field = styled.button`
   display: inline-flex;
@@ -127,7 +128,10 @@ function TimePicker({ value, min, max, onChange }) {
     if (open) return setOpen(false);
     const r = fieldRef.current.getBoundingClientRect();
     const below = window.innerHeight - r.bottom > PANEL_HEIGHT + 12;
-    setPos({ left: r.left, top: below ? r.bottom + 6 : r.top - PANEL_HEIGHT - 6 });
+    setPos({
+      left: clamp(r.left, 8, window.innerWidth - PANEL_WIDTH - 8),
+      top: below ? r.bottom + 6 : Math.max(8, r.top - PANEL_HEIGHT - 6),
+    });
     setOpen(true);
   }
 

@@ -8,6 +8,17 @@
   box-sizing: border-box;
 }
 
+/* space between the card's edge and its content */
+:root {
+  --side: 34px;
+}
+
+@media (max-width: 560px) {
+  :root {
+    --side: 24px;
+  }
+}
+
 html {
   font-size: 62.5%;
 }

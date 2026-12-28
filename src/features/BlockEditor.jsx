@@ -13,6 +13,7 @@ import {
   taskFromItem,
 } from "./scheduleUtils";
 import { broadcastChange, broadcastDropped } from "./linkSync";
+import { NARROW, STACKED } from "./breakpoints";
 import ColorWheel from "./ColorWheel";
 import DragHandle from "./DragHandle";
 import PrimaryButton from "./PrimaryButton";
@@ -28,6 +29,15 @@ const Backdrop = styled.div`
   align-items: center;
   justify-content: center;
   padding: 24px;
+
+  /* the schedule may be partly scrolled away, so cover the window instead */
+  ${STACKED} {
+    position: fixed;
+  }
+
+  ${NARROW} {
+    padding: 12px;
+  }
 `;
 
 const Card = styled.div`
@@ -346,7 +356,7 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
   const done = tasks.filter((t) => t.done).length;
 
   return (
-    <Backdrop onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop data-block-editor onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <Card
         $dropping={dropping}
         onDragOver={(e) => {
