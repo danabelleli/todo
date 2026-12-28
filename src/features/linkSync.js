@@ -49,3 +49,15 @@ export function broadcastReturned(texts) {
 export function useReturnSync(handler) {
   useWindowEvent(RETURN_EVENT, handler);
 }
+
+// Fired when saved data was replaced from outside (Chrome sync, or another tab),
+// so each section reads it again.
+const DATA_EVENT = "saved-data-replaced";
+
+export function broadcastDataReplaced() {
+  window.dispatchEvent(new CustomEvent(DATA_EVENT));
+}
+
+export function useDataReplaced(handler) {
+  useWindowEvent(DATA_EVENT, handler);
+}

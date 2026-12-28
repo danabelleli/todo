@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { NARROW } from "./breakpoints";
+import { useDataReplaced } from "./linkSync";
 import { useEffect, useRef, useState } from "react";
 
 const HeaderBar = styled.div`
@@ -108,6 +109,8 @@ function EditableName() {
   useEffect(() => {
     localStorage.setItem(FIRST_DAY_KEY, firstDay);
   }, [firstDay]);
+
+  useDataReplaced(() => setName(localStorage.getItem(NAME_KEY) || ""));
 
   function startEditing() {
     cancelled.current = false;

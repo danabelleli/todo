@@ -2,7 +2,13 @@ import styled from "styled-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NARROW, STACKED } from "./breakpoints";
 import BlockEditor from "./BlockEditor";
-import { broadcastDropped, broadcastReturned, useDropSync, useLinkSync } from "./linkSync";
+import {
+  broadcastDropped,
+  broadcastReturned,
+  useDataReplaced,
+  useDropSync,
+  useLinkSync,
+} from "./linkSync";
 import {
   COLORS_MIGRATED_KEY,
   DAY_END,
@@ -289,6 +295,8 @@ function Schedule() {
     localStorage.removeItem("schedule");
     localStorage.removeItem("scheduleColors");
   }, [events]);
+
+  useDataReplaced(() => setEvents(loadEvents()));
 
   // tick the "now" line
   useEffect(() => {

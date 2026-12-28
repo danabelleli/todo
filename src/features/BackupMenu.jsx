@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getSyncProblem } from "./chromeSync";
 import { exportBackup, readBackup, restoreBackup } from "./backup";
 import PrimaryButton from "./PrimaryButton";
 
@@ -110,6 +111,20 @@ function describe({ savedAt, data }) {
   return `${date} has ${count(data.todos, "to-do")}, ${count(data.scheduleEvents, "schedule block")} and ${count(data.brainDumpNotes, "note")}. It will replace everything in Alba now.`;
 }
 
+const SYNC_MESSAGES = {
+  tooBig: (
+    <Problem>
+      A very long note is too big for Chrome to sync. It’s saved on this computer only.
+    </Problem>
+  ),
+  failed: (
+    <Problem>
+      Chrome couldn’t sync right now. Everything is saved on this computer, and Alba will try
+      again.
+    </Problem>
+  ),
+};
+
 // The quiet "⋯" under the side tabs: save a backup, or load one.
 function BackupMenu() {
   const [pos, setPos] = useState(null); // panel position, null when closed
@@ -171,8 +186,8 @@ function BackupMenu() {
       <Trigger
         ref={triggerRef}
         type="button"
-        title="Export or import"
-        aria-label="Export or import"
+        title="Backup"
+        aria-label="Backup"
         $open={open}
         onClick={toggle}
       >
@@ -203,16 +218,17 @@ function BackupMenu() {
                     setPos(null);
                   }}
                 >
-                  Export
-                  <Small>Save everything to a file</Small>
+                  Save a backup
+                  <Small>Puts your whole planner in one file</Small>
                 </Choice>
                 <Choice type="button" onClick={() => fileRef.current.click()}>
-                  Import
-                  <Small>Load a file you exported before</Small>
+                  Restore a backup
+                  <Small>Brings back a file you saved here</Small>
                 </Choice>
                 {failed && (
                   <Problem>That file isn’t an Alba backup. Nothing was changed.</Problem>
                 )}
+                {SYNC_MESSAGES[getSyncProblem()]}
               </>
             )}
             <input

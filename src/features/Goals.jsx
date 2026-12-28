@@ -2,7 +2,7 @@
 import styled from "styled-components";
 import { useEffect, useState } from "react";
 import DragHandle from "./DragHandle";
-import { broadcastChange, useLinkSync } from "./linkSync";
+import { broadcastChange, useDataReplaced, useLinkSync } from "./linkSync";
 
 const Section = styled.div`
   flex: none;
@@ -115,6 +115,11 @@ function Goals() {
       }
     }
   }, []);
+
+  useDataReplaced(() => {
+    const saved = JSON.parse(localStorage.getItem("goals"));
+    if (saved) setGoals(saved);
+  });
 
   function update(next) {
     setGoals(next);

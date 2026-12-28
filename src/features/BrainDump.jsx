@@ -2,6 +2,7 @@
 import styled from "styled-components";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NARROW } from "./breakpoints";
+import { useDataReplaced } from "./linkSync";
 import ColorWheel from "./ColorWheel";
 import { COLORS, clamp, isDark } from "./scheduleUtils";
 
@@ -294,6 +295,8 @@ function BrainDump() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
   }, [notes]);
+
+  useDataReplaced(() => setNotes(loadNotes()));
 
   useLayoutEffect(() => {
     const el = boardRef.current;

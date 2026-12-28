@@ -3,7 +3,7 @@ import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
 import { STACKED } from "./breakpoints";
 import PrimaryButton from "./PrimaryButton";
-import { broadcastDropped, useDropSync, useReturnSync } from "./linkSync";
+import { broadcastDropped, useDataReplaced, useDropSync, useReturnSync } from "./linkSync";
 import { hasBlockTaskDrag, readDroppedTodo } from "./scheduleUtils";
 
 const Section = styled.div`
@@ -115,6 +115,8 @@ function Todo() {
       setTodos(JSON.parse(savedTodos));
     }
   }, []);
+
+  useDataReplaced(() => setTodos(JSON.parse(localStorage.getItem("todos")) || []));
 
   function handleAddTodo(todo) {
     setTodos((todos) => {

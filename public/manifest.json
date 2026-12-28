@@ -10,6 +10,7 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
+  "permissions": ["storage"],
   "action": {
     "default_title": "Open Alba"
   },
