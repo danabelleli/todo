@@ -75,7 +75,9 @@ const Scroller = styled.div`
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 10px var(--side) 16px;
+  /* keeps the scrollbar clear of the side tab, which overlaps the card a little */
+  margin-right: 5px;
+  padding: 10px calc(var(--side) - 5px) 16px var(--side);
 `;
 
 const Grid = styled.div`

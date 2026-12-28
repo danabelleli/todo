@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Alba: Minimal Daily Planner & To-Do List",
+  "short_name": "Alba",
+  "version": "0.1.0",
+  "description": "For people sick of complicated planners: goals, to-dos, schedule and a brain dump in one calm place. No account.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Open Alba"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}

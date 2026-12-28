@@ -4,6 +4,7 @@ import Title from "../features/Title";
 import Goals from "../features/Goals";
 import Todo from "../features/Todo";
 import Schedule from "../features/Schedule";
+import BackupMenu from "../features/BackupMenu";
 import BrainDump from "../features/BrainDump";
 import { NARROW, STACKED } from "../features/breakpoints";
 
@@ -150,6 +151,7 @@ function AppLayout() {
             {t.label}
           </Tab>
         ))}
+        <BackupMenu />
       </TabRail>
     </Page>
   );
