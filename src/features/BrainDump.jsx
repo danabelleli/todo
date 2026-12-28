@@ -1,7 +1,8 @@
 /* eslint-disable react/prop-types */
 import styled from "styled-components";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { COLORS, clamp } from "./scheduleUtils";
+import ColorWheel from "./ColorWheel";
+import { COLORS, clamp, isDark } from "./scheduleUtils";
 
 const NOTE_WIDTH = 210;
 const STORAGE_KEY = "brainDumpNotes";
@@ -122,6 +123,8 @@ const Tools = styled.div`
   transition: opacity 0.12s ease;
 `;
 
+const SELECTED_RING = "0 0 0 1.5px #fff, 0 0 0 2.5px #1f1f1f";
+
 const Dot = styled.button`
   width: 12px;
   height: 12px;
@@ -130,7 +133,7 @@ const Dot = styled.button`
   cursor: pointer;
   background: ${(p) => p.$bg};
   border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: ${(p) => (p.$selected ? "0 0 0 1.5px #fff, 0 0 0 2.5px #1f1f1f" : "none")};
+  box-shadow: ${(p) => (p.$selected ? SELECTED_RING : "none")};
 `;
 
 const RemoveButton = styled.button`
@@ -159,12 +162,12 @@ const NoteText = styled.textarea`
   font-family: inherit;
   font-size: 14.5px;
   line-height: 1.5;
-  color: #1f1f1f;
+  color: ${(p) => (p.$dark ? "#fff" : "#1f1f1f")};
   padding: 6px 14px 14px;
   outline: none;
 
   &::placeholder {
-    color: rgba(0, 0, 0, 0.3);
+    color: ${(p) => (p.$dark ? "rgba(255, 255, 255, 0.6)" : "rgba(0, 0, 0, 0.3)")};
   }
 `;
 
@@ -254,6 +257,12 @@ function Note({ note, boardSize, onChange, onDelete, onLift }) {
               onClick={() => onChange({ color: c.value })}
             />
           ))}
+          <ColorWheel
+            value={note.color}
+            onChange={(color) => onChange({ color })}
+            size={12}
+            ring={SELECTED_RING}
+          />
           <RemoveButton title="Delete note" onClick={onDelete}>
             &times;
           </RemoveButton>
@@ -261,6 +270,7 @@ function Note({ note, boardSize, onChange, onDelete, onLift }) {
       </Strip>
       <NoteText
         ref={textRef}
+        $dark={isDark(note.color)}
         autoFocus={!note.text}
         placeholder="Whatever’s on your mind…"
         value={note.text}

@@ -13,7 +13,9 @@ import {
   taskFromItem,
 } from "./scheduleUtils";
 import { broadcastChange, broadcastDropped } from "./linkSync";
+import ColorWheel from "./ColorWheel";
 import DragHandle from "./DragHandle";
+import PrimaryButton from "./PrimaryButton";
 import TimePicker from "./TimePicker";
 
 const Backdrop = styled.div`
@@ -104,6 +106,8 @@ const Swatches = styled.div`
   gap: 7px;
 `;
 
+const SELECTED_RING = "0 0 0 2px #fff, 0 0 0 3.5px #1f1f1f";
+
 const Swatch = styled.button`
   width: 22px;
   height: 22px;
@@ -112,7 +116,7 @@ const Swatch = styled.button`
   cursor: pointer;
   background: ${(p) => p.$bg};
   border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: ${(p) => (p.$selected ? "0 0 0 2px #fff, 0 0 0 3.5px #1f1f1f" : "none")};
+  box-shadow: ${(p) => (p.$selected ? SELECTED_RING : "none")};
 `;
 
 const SectionLabel = styled.div`
@@ -261,18 +265,6 @@ const GhostButton = styled.button`
   padding: 6px 0;
 `;
 
-const DoneButton = styled.button`
-  border: none;
-  cursor: pointer;
-  background: #1f1f1f;
-  color: #fff;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  padding: 8px 18px;
-  border-radius: 9px;
-`;
-
 const BULLET_RE = /^(\s*)([-*•]|\d+[.)])\s(.*)$/;
 
 // Textarea that grows with its content and continues bullet / numbered lists.
@@ -418,6 +410,12 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
                     onClick={() => onChange({ color: c.value })}
                   />
                 ))}
+                <ColorWheel
+                  value={event.color}
+                  onChange={(color) => onChange({ color })}
+                  size={22}
+                  ring={SELECTED_RING}
+                />
               </Swatches>
             </MetaRow>
           </div>
@@ -499,7 +497,7 @@ function BlockEditor({ event, onChange, onDelete, onClose }) {
         </Body>
         <Footer>
           <GhostButton onClick={onDelete}>Delete block</GhostButton>
-          <DoneButton onClick={onClose}>Done</DoneButton>
+          <PrimaryButton onClick={onClose}>Done</PrimaryButton>
         </Footer>
       </Card>
     </Backdrop>

@@ -1,7 +1,8 @@
 import styled from "styled-components";
 import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
-import { broadcastDropped, useDropSync } from "./linkSync";
+import PrimaryButton from "./PrimaryButton";
+import { broadcastDropped, useDropSync, useReturnSync } from "./linkSync";
 import { hasBlockTaskDrag, readDroppedTodo } from "./scheduleUtils";
 
 const Section = styled.div`
@@ -65,18 +66,6 @@ const Input = styled.input`
   }
 `;
 
-const AddButton = styled.button`
-  flex: none;
-  border: none;
-  cursor: pointer;
-  background: #1f1f1f;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 9px;
-`;
-
 const List = styled.ul`
   flex: 1;
   min-height: 0;
@@ -137,6 +126,13 @@ function Todo() {
   // a to-do dragged into a schedule block moves there
   useDropSync((item) => {
     if (item.source === "todo") handleDelete(item.sourceId);
+  });
+
+  // unfinished tasks come back when a block is deleted or the schedule is cleared
+  useReturnSync((texts) => {
+    texts.forEach((content) =>
+      handleAddTodo({ content, isChecked: false, id: Date.now() + Math.random() })
+    );
   });
 
   // a task dragged out of a schedule block becomes a to-do again
@@ -213,7 +209,7 @@ function Todo() {
           value={content}
           onChange={(e) => setContent(e.target.value)}
         />
-        <AddButton type="submit">Add</AddButton>
+        <PrimaryButton type="submit">Add</PrimaryButton>
       </Form>
 
       <List>

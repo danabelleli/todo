@@ -1,8 +1,9 @@
 import styled from "styled-components";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BlockEditor from "./BlockEditor";
-import { broadcastDropped, useDropSync, useLinkSync } from "./linkSync";
+import { broadcastDropped, broadcastReturned, useDropSync, useLinkSync } from "./linkSync";
 import {
+  COLORS_MIGRATED_KEY,
   DAY_END,
   DAY_START,
   DEFAULT_COLOR,
@@ -15,9 +16,11 @@ import {
   formatRange,
   formatTime,
   hasTodoDrag,
+  isDark,
   isDragFromBlock,
   layoutEvents,
   loadEvents,
+  unfinishedTasks,
   nowMinutes,
   readDroppedTodo,
   snapDown,
@@ -122,6 +125,8 @@ const Block = styled.div`
         : "inset 0 0 0 1px rgba(0, 0, 0, 0.035)"};
   z-index: ${(p) => (p.$active || p.$dropping ? 3 : 2)};
   transition: box-shadow 0.12s ease;
+
+  ${(p) => p.$dark && "&& span, && li, && li::before { color: #fff; }"}
 `;
 
 const BlockHead = styled.div`
@@ -269,6 +274,7 @@ function Schedule() {
   // persist
   useEffect(() => {
     localStorage.setItem("scheduleEvents", JSON.stringify(events));
+    localStorage.setItem(COLORS_MIGRATED_KEY, "1");
     localStorage.removeItem("schedule");
     localStorage.removeItem("scheduleColors");
   }, [events]);
@@ -308,6 +314,7 @@ function Schedule() {
   const closeEditor = useCallback(() => setEditingId(null), []);
 
   function deleteEvent(id) {
+    broadcastReturned(unfinishedTasks(events.filter((ev) => ev.id === id)));
     setEvents((evs) => evs.filter((ev) => ev.id !== id));
     setEditingId(null);
   }
@@ -433,6 +440,7 @@ function Schedule() {
   }
 
   function handleClearAll() {
+    broadcastReturned(unfinishedTasks(events));
     setEvents([]);
     setEditingId(null);
   }
@@ -483,6 +491,7 @@ function Schedule() {
                 <Block
                   key={ev.id}
                   $color={ev.color}
+                  $dark={isDark(ev.color)}
                   $compact={compact}
                   $active={ev.id === editingId}
                   $dropping={ev.id === dropTarget}

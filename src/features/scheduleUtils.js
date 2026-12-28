@@ -1,8 +1,8 @@
 // ---- time grid settings ----
 export const START_HOUR = 5; // 5 AM
 export const END_HOUR = 23; // 11 PM
-export const HOUR_HEIGHT = 96; // px per hour -> 24px per quarter
-export const SNAP = 15; // minutes
+export const HOUR_HEIGHT = 144; // px per hour -> 24px per 10 minutes
+export const SNAP = 10; // minutes
 export const DAY_START = START_HOUR * 60;
 export const DAY_END = END_HOUR * 60;
 export const PX_PER_MIN = HOUR_HEIGHT / 60;
@@ -20,7 +20,15 @@ export const COLORS = [
 export const DEFAULT_COLOR = COLORS[0].value;
 export const NEUTRAL = COLORS[COLORS.length - 1].value;
 
+// Dark custom colours need light text on top.
+export function isDark(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 < 128;
+}
+
 // Earlier palettes -> current palette, so saved blocks keep a matching feel.
+// Runs once: after that, a custom colour may match an old palette value.
+export const COLORS_MIGRATED_KEY = "scheduleColorsMigrated";
 const COLOR_MIGRATION = {
   // first palette
   "#dde7d9": "#d2f0dc",
@@ -142,12 +150,13 @@ export function layoutEvents(events) {
 }
 
 function normalize(ev) {
+  const migrated = localStorage.getItem(COLORS_MIGRATED_KEY);
   return {
     title: "",
     notes: "",
     tasks: [],
     ...ev,
-    color: COLOR_MIGRATION[ev.color] || ev.color || NEUTRAL,
+    color: (!migrated && COLOR_MIGRATION[ev.color]) || ev.color || NEUTRAL,
   };
 }
 
@@ -190,4 +199,17 @@ export function hasTodoDrag(e) {
 
 export function hasBlockTaskDrag(e) {
   return Array.from(e.dataTransfer.types).includes(BLOCK_TASK_DRAG_TYPE);
+}
+
+// Texts of the unchecked tasks in these blocks, in day order. Tasks linked to a
+// goal are skipped while that goal is still listed, since it never left.
+export function unfinishedTasks(events) {
+  const goals = JSON.parse(localStorage.getItem("goals") || "[]");
+  const goalIds = new Set(goals.filter((g) => g.text.trim()).map((g) => g.id));
+  return [...events]
+    .sort((a, b) => a.start - b.start)
+    .flatMap((ev) => ev.tasks || [])
+    .filter((t) => !t.done && t.text.trim())
+    .filter((t) => !(t.source === "goal" && goalIds.has(t.sourceId)))
+    .map((t) => t.text);
 }

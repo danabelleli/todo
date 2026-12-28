@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 const CHANGE_EVENT = "linked-item-changed";
 // Fired when a dragged item lands in a block (to-dos leave their list).
 const DROP_EVENT = "linked-item-dropped";
+// Fired with a list of task texts that should go back to the to-do list.
+const RETURN_EVENT = "tasks-returned";
 
 function useWindowEvent(name, handler) {
   const handlerRef = useRef(handler);
@@ -38,4 +40,12 @@ export function broadcastDropped(item) {
 
 export function useDropSync(handler) {
   useWindowEvent(DROP_EVENT, handler);
+}
+
+export function broadcastReturned(texts) {
+  window.dispatchEvent(new CustomEvent(RETURN_EVENT, { detail: texts }));
+}
+
+export function useReturnSync(handler) {
+  useWindowEvent(RETURN_EVENT, handler);
 }
