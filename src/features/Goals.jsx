@@ -66,7 +66,10 @@ const Input = styled.input`
   border-bottom: 1.5px solid transparent;
   background: transparent;
   font-family: inherit;
-  font-size: 19px;
+  font-size: var(--goal-size, 19px);
+  line-height: 1.3;
+  resize: none;
+  field-sizing: content;
   color: #161616;
   padding: 3px 0;
   outline: none;
@@ -95,15 +98,16 @@ const ClearButton = styled.button`
 
 function makeGoals() {
   const base = Date.now();
-  return [0, 1, 2].map((i) => ({ id: base + i, text: "", done: false }));
+  return [0, 1, 2].map((i) => ({ id: base + i + Math.random(), text: "", done: false }));
 }
 
-function Goals() {
+// storageKey is "goals" or "weeklyGoals"; wrap lets long goals use several lines
+function Goals({ storageKey, label, wrap }) {
   const [goals, setGoals] = useState(makeGoals);
   const [draggingId, setDraggingId] = useState(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("goals");
+    const saved = localStorage.getItem(storageKey);
     if (saved) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length === 3) {
@@ -111,19 +115,19 @@ function Goals() {
         const base = Date.now();
         const withIds = parsed.map((g, i) => ({ id: base + i, ...g }));
         setGoals(withIds);
-        localStorage.setItem("goals", JSON.stringify(withIds));
+        localStorage.setItem(storageKey, JSON.stringify(withIds));
       }
     }
-  }, []);
+  }, [storageKey]);
 
   useDataReplaced(() => {
-    const saved = JSON.parse(localStorage.getItem("goals"));
+    const saved = JSON.parse(localStorage.getItem(storageKey));
     if (saved) setGoals(saved);
   });
 
   function update(next) {
     setGoals(next);
-    localStorage.setItem("goals", JSON.stringify(next));
+    localStorage.setItem(storageKey, JSON.stringify(next));
   }
 
   // the linked copy inside a schedule block was checked or edited
@@ -131,7 +135,7 @@ function Goals() {
     if (source !== "goal") return;
     setGoals((current) => {
       const next = current.map((g) => (g.id === sourceId ? { ...g, ...patch } : g));
-      localStorage.setItem("goals", JSON.stringify(next));
+      localStorage.setItem(storageKey, JSON.stringify(next));
       return next;
     });
   });
@@ -155,7 +159,7 @@ function Goals() {
 
   return (
     <Section>
-      <Label>Top goals for today</Label>
+      <Label>{label}</Label>
       {goals.map((g, i) => (
         <Row key={g.id} $dragging={draggingId === g.id}>
           {g.text.trim() && (
@@ -172,6 +176,11 @@ function Goals() {
             value={g.text}
             onChange={(e) => handleChange(i, e.target.value)}
             $done={g.done}
+            {...(wrap && {
+              as: "textarea",
+              rows: 1,
+              onKeyDown: (e) => e.key === "Enter" && e.preventDefault(),
+            })}
           />
         </Row>
       ))}

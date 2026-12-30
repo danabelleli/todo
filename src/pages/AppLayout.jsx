@@ -7,10 +7,13 @@ import Schedule from "../features/Schedule";
 import BackupMenu from "../features/BackupMenu";
 import BrainDump from "../features/BrainDump";
 import { NARROW, STACKED } from "../features/breakpoints";
+import { broadcastDataReplaced } from "../features/linkSync";
+import { clearOldWeeks, dayKey, weekOf } from "../features/scheduleUtils";
 
 const TABS = [
-  { id: "planner", label: "Planner", color: "#d4e7fb" },
-  { id: "braindump", label: "Brain dump", color: "#faefc4" },
+  { id: "daily", label: "Daily", color: "#d4e7fb" },
+  { id: "weekly", label: "Weekly", color: "#e3dafb" },
+  { id: "braindump", label: "Brain dump", color: "#d4e7fb" },
 ];
 
 const Page = styled.div`
@@ -31,7 +34,7 @@ const Page = styled.div`
 
 const Card = styled.div`
   position: relative;
-  z-index: 1;
+  z-index: 5; /* over the closed tabs, under the open one */
   flex: 1;
   min-width: 0;
   max-width: 1900px;
@@ -45,7 +48,7 @@ const Card = styled.div`
   /* the block editor covers the whole window here, so lift it above the tabs */
   ${STACKED} {
     &:has([data-block-editor]) {
-      z-index: 3;
+      z-index: 7;
     }
   }
 `;
@@ -53,7 +56,9 @@ const Card = styled.div`
 const Body = styled.div`
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  /* in the weekly view the left side is half as wide */
+  grid-template-columns: ${(p) =>
+    p.$week ? "minmax(0, 1fr) minmax(0, 3.7fr)" : "minmax(0, 1fr) minmax(0, 1.35fr)"};
   min-height: 0;
 
   ${STACKED} {
@@ -63,7 +68,8 @@ const Body = styled.div`
 `;
 
 const LeftColumn = styled.div`
-  display: flex;
+  display: ${(p) => (p.$hidden ? "none" : "flex")};
+  ${(p) => p.$week && "--side: 22px; --goal-size: 16px;"}
   flex-direction: column;
   min-height: 0;
   overflow-y: auto;
@@ -81,13 +87,14 @@ const TabRail = styled.nav`
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   padding-top: 96px;
 `;
 
 const Tab = styled.button`
   position: relative;
-  z-index: ${(p) => (p.$active ? 2 : 0)};
+  /* each tab lies slightly over the one below it, and the open one on top */
+  z-index: ${(p) => (p.$active ? 6 : 4 - p.$index)};
+  margin-top: ${(p) => (p.$index ? "-6px" : 0)};
   width: 36px;
 
   ${NARROW} {
@@ -109,7 +116,7 @@ const Tab = styled.button`
   box-shadow: ${(p) =>
     p.$active
       ? "4px 6px 14px -8px rgba(20, 20, 20, 0.25)"
-      : "inset 6px 0 8px -6px rgba(20, 20, 20, 0.18)"};
+      : "inset 6px 0 8px -6px rgba(20, 20, 20, 0.18), 0 2px 4px -1px rgba(20, 20, 20, 0.16)"};
   transition: background 0.15s ease, color 0.15s ease;
 
   &:hover {
@@ -117,8 +124,39 @@ const Tab = styled.button`
   }
 `;
 
+// Today's date, kept right when Alba stays open past midnight.
+function useToday() {
+  const [today, setToday] = useState(() => dayKey());
+  useEffect(() => {
+    const check = () => {
+      setToday(dayKey());
+      if (clearOldWeeks()) broadcastDataReplaced();
+    };
+    const interval = setInterval(check, 30 * 1000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return today;
+}
+
 function AppLayout() {
-  const [tab, setTab] = useState(() => localStorage.getItem("activeTab") || "planner");
+  const [tab, setTab] = useState(() => {
+    const saved = localStorage.getItem("activeTab");
+    return TABS.some((t) => t.id === saved) ? saved : "daily";
+  });
+  const [openedDay, setOpenedDay] = useState(null); // a day opened from the week; null is today
+  const today = useToday();
+  const day = openedDay || today;
+  const week = tab === "weekly";
+  const days = week ? weekOf(today) : [tab === "daily" ? day : today];
+
+  function openTab(id) {
+    setOpenedDay(null);
+    setTab(id);
+  }
 
   useEffect(() => {
     localStorage.setItem("activeTab", tab);
@@ -127,26 +165,40 @@ function AppLayout() {
   return (
     <Page>
       <Card>
-        <Title />
-        {tab === "planner" ? (
-          <Body>
-            <LeftColumn>
-              <Goals />
-              <Todo />
+        <Title days={days} />
+        {tab !== "braindump" ? (
+          <Body $week={week}>
+            {/* both stay loaded, so goals keep in step with their copies in blocks */}
+            <LeftColumn $hidden={week}>
+              <Goals storageKey="goals" label={day === today ? "Top goals for today" : "Top goals"} />
+              <Todo storageKey="todos" label="To-dos" active={!week} />
             </LeftColumn>
-            <Schedule />
+            <LeftColumn $hidden={!week} $week>
+              <Goals storageKey="weeklyGoals" label="Weekly goals" wrap />
+              <Todo storageKey="weeklyTodos" label="Weekly to-dos" active={week} />
+            </LeftColumn>
+            <Schedule
+              key={week ? "week" : openedDay || "today"}
+              days={days}
+              today={today}
+              onOpenDay={(d) => {
+                setOpenedDay(d === today ? null : d);
+                setTab("daily");
+              }}
+            />
           </Body>
         ) : (
           <BrainDump />
         )}
       </Card>
       <TabRail>
-        {TABS.map((t) => (
+        {TABS.map((t, i) => (
           <Tab
             key={t.id}
             $active={tab === t.id}
             $color={t.color}
-            onClick={() => setTab(t.id)}
+            $index={i}
+            onClick={() => openTab(t.id)}
           >
             {t.label}
           </Tab>

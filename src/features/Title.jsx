@@ -1,6 +1,8 @@
+/* eslint-disable react/prop-types */
 import styled from "styled-components";
 import { NARROW } from "./breakpoints";
 import { useDataReplaced } from "./linkSync";
+import { dateFromKey } from "./scheduleUtils";
 import { useEffect, useRef, useState } from "react";
 
 const HeaderBar = styled.div`
@@ -169,13 +171,17 @@ function EditableName() {
   );
 }
 
-function Title() {
+// days holds the one day on screen, or the seven days of the week
+function Title({ days }) {
   const now = new Date();
-  const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
-  const dateNum = now.toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-  });
+  const first = dateFromKey(days[0]);
+  const last = dateFromKey(days[days.length - 1]);
+  const week = days.length > 1;
+  const short = { month: "short", day: "numeric" };
+  const weekday = week ? "This week" : first.toLocaleDateString("en-US", { weekday: "long" });
+  const dateNum = week
+    ? `${first.toLocaleDateString("en-US", short)} – ${last.toLocaleDateString("en-US", short)}`
+    : first.toLocaleDateString("en-US", { month: "long", day: "numeric" });
 
   const hours = now.getHours();
   let greeting;

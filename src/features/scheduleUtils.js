@@ -2,10 +2,31 @@
 export const START_HOUR = 5; // 5 AM
 export const END_HOUR = 23; // 11 PM
 export const HOUR_HEIGHT = 144; // px per hour -> 24px per 10 minutes
+export const WEEK_HOUR_HEIGHT = 60; // the weekly view shows more of the day at once
 export const SNAP = 10; // minutes
 export const DAY_START = START_HOUR * 60;
 export const DAY_END = END_HOUR * 60;
-export const PX_PER_MIN = HOUR_HEIGHT / 60;
+
+// ---- days ----
+// A day is saved as "2026-01-31", in local time.
+export function dayKey(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function dateFromKey(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+// The seven days of the week around this day, Monday first.
+export function weekOf(key) {
+  const date = dateFromKey(key);
+  const monday = date.getDate() - ((date.getDay() + 6) % 7);
+  return [0, 1, 2, 3, 4, 5, 6].map((i) =>
+    dayKey(new Date(date.getFullYear(), date.getMonth(), monday + i))
+  );
+}
 
 // Fresh pastels: light, but with real colour. They share the same lightness and
 // a similar amount of colour, so they still sit together as one family.
@@ -88,7 +109,6 @@ export function taskFromItem(item) {
 export const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const snapDown = (m) => Math.floor(m / SNAP) * SNAP;
 export const snapRound = (m) => Math.round(m / SNAP) * SNAP;
-export const toPx = (min) => (min - DAY_START) * PX_PER_MIN;
 
 export function formatTime(min, withAmPm = true) {
   const h = Math.floor(min / 60);
@@ -156,6 +176,7 @@ function normalize(ev) {
     notes: "",
     tasks: [],
     ...ev,
+    day: ev.day || dayKey(), // blocks from before the weekly view had no day
     color: (!migrated && COLOR_MIGRATION[ev.color]) || ev.color || NEUTRAL,
   };
 }
@@ -201,15 +222,37 @@ export function hasBlockTaskDrag(e) {
   return Array.from(e.dataTransfer.types).includes(BLOCK_TASK_DRAG_TYPE);
 }
 
-// Texts of the unchecked tasks in these blocks, in day order. Tasks linked to a
+// The unchecked tasks in these blocks, in day order. Tasks linked to a
 // goal are skipped while that goal is still listed, since it never left.
-export function unfinishedTasks(events) {
-  const goals = JSON.parse(localStorage.getItem("goals") || "[]");
+function unfinishedIn(events) {
+  const goals = ["goals", "weeklyGoals"].flatMap((key) =>
+    JSON.parse(localStorage.getItem(key) || "[]")
+  );
   const goalIds = new Set(goals.filter((g) => g.text.trim()).map((g) => g.id));
   return [...events]
-    .sort((a, b) => a.start - b.start)
+    .sort((a, b) => a.day.localeCompare(b.day) || a.start - b.start)
     .flatMap((ev) => ev.tasks || [])
     .filter((t) => !t.done && t.text.trim())
-    .filter((t) => !(t.source === "goal" && goalIds.has(t.sourceId)))
-    .map((t) => t.text);
+    .filter((t) => !(t.source === "goal" && goalIds.has(t.sourceId)));
+}
+
+export const unfinishedTasks = (events) => unfinishedIn(events).map((t) => t.text);
+
+// When a new week starts, blocks from earlier weeks are deleted, and their
+// unfinished tasks go to the weekly to-dos. Returns true if anything changed.
+export function clearOldWeeks() {
+  const events = JSON.parse(localStorage.getItem("scheduleEvents") || "[]");
+  const monday = weekOf(dayKey())[0];
+  const old = events.filter((ev) => ev.day && ev.day < monday);
+  if (!old.length) return false;
+
+  const todos = JSON.parse(localStorage.getItem("weeklyTodos") || "[]");
+  const known = new Set(todos.map((t) => t.id));
+  // keeping the task's id means two synced computers don't each add a copy
+  const moved = unfinishedIn(old)
+    .filter((t) => !known.has(t.id))
+    .map((t) => ({ id: t.id, content: t.text, isChecked: false }));
+  localStorage.setItem("weeklyTodos", JSON.stringify([...todos, ...moved]));
+  localStorage.setItem("scheduleEvents", JSON.stringify(events.filter((ev) => !old.includes(ev))));
+  return true;
 }

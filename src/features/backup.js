@@ -3,13 +3,18 @@ import { COLORS_MIGRATED_KEY } from "./scheduleUtils";
 // Saves everything to one file, and reads such a file back in.
 const isText = (v) => typeof v === "string";
 const isNumber = (v) => Number.isFinite(v);
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isColor = (v) => /^#[0-9a-f]{6}$/i.test(v);
 const isList = (v, check) => Array.isArray(v) && v.every((x) => x && check(x));
 
 // What a backup holds, and what each part must look like to be accepted.
+const isGoals = (v) => isList(v, (g) => isText(g.text)) && v.length === 3;
+const isTodos = (v) => isList(v, (t) => isNumber(t.id) && isText(t.content));
 const PARTS = {
-  goals: (v) => isList(v, (g) => isText(g.text)) && v.length === 3,
-  todos: (v) => isList(v, (t) => isNumber(t.id) && isText(t.content)),
+  goals: isGoals,
+  todos: isTodos,
+  weeklyGoals: isGoals,
+  weeklyTodos: isTodos,
   scheduleEvents: (v) =>
     isList(
       v,
@@ -18,6 +23,7 @@ const PARTS = {
         isNumber(e.start) &&
         isNumber(e.end) &&
         isColor(e.color) &&
+        (e.day === undefined || isDay(e.day)) &&
         (e.tasks === undefined || isList(e.tasks, (t) => isNumber(t.id) && isText(t.text)))
     ),
   brainDumpNotes: (v) =>

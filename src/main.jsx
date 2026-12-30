@@ -5,8 +5,10 @@ import './index.css'
 import App from './App.jsx'
 import { startSync } from './features/chromeSync'
 import { broadcastDataReplaced } from './features/linkSync'
+import { clearOldWeeks } from './features/scheduleUtils'
 
 function render() {
+  clearOldWeeks()
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />

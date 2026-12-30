@@ -1,5 +1,6 @@
+/* eslint-disable react/prop-types */
 import styled from "styled-components";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NARROW, STACKED } from "./breakpoints";
 import BlockEditor from "./BlockEditor";
 import {
@@ -16,10 +17,11 @@ import {
   DEFAULT_COLOR,
   END_HOUR,
   HOUR_HEIGHT,
-  PX_PER_MIN,
   SNAP,
   START_HOUR,
+  WEEK_HOUR_HEIGHT,
   clamp,
+  dateFromKey,
   formatRange,
   formatTime,
   hasTodoDrag,
@@ -33,11 +35,10 @@ import {
   snapDown,
   taskFromItem,
   snapRound,
-  toPx,
 } from "./scheduleUtils";
 
 const GUTTER = 58; // width of the hour label column
-const GRID_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
+const MIN_DAY_WIDTH = 104; // narrower than this, the week scrolls sideways
 const DRAG_THRESHOLD = 4; // px the mouse must move before a drag counts
 
 // ---- styles ----
@@ -83,12 +84,70 @@ const Scroller = styled.div`
   overflow-y: auto;
   /* keeps the scrollbar clear of the side tab, which overlaps the card a little */
   margin-right: 5px;
-  padding: 10px calc(var(--side) - 5px) 16px var(--side);
+  padding: ${(p) => (p.$week ? "0 14px 16px 0" : "10px calc(var(--side) - 5px) 16px var(--side)")};
+  overflow-x: ${(p) => (p.$week ? "auto" : "hidden")};
 `;
 
 const Grid = styled.div`
   position: relative;
   user-select: none;
+`;
+
+// Weekly view: the day titles stay on top while the hours scroll.
+const DayTitles = styled.div`
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  display: flex;
+  margin-bottom: 12px;
+  padding-left: ${GUTTER}px;
+  background: #fff;
+  border-bottom: 1px solid #efefef;
+`;
+
+const DayTitle = styled.button`
+  flex: 1 0 0;
+  min-width: 0;
+  border: none;
+  border-left: 1px solid #efefef;
+  background: ${(p) => (p.$today ? "#f1f0ed" : "transparent")};
+  padding: 12px 4px 10px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: ${(p) => (p.$today ? 600 : 400)};
+  color: ${(p) => (p.$today ? "#161616" : "#747474")};
+  cursor: pointer;
+
+  &:hover {
+    background: #f8f7f5;
+    color: #161616;
+  }
+`;
+
+const DayNumber = styled.span`
+  margin-left: 6px;
+  font-family: "Newsreader", serif;
+  font-size: 20px;
+  font-weight: 500;
+  color: #161616;
+`;
+
+const DayLine = styled.div`
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #e9e8e5;
+  pointer-events: none;
+`;
+
+// Holds the hour labels; in the weekly view they stay put when it scrolls sideways.
+const Hours = styled.div`
+  position: ${(p) => (p.$week ? "sticky" : "absolute")};
+  left: 0;
+  width: ${GUTTER}px;
+  height: 100%;
+  z-index: ${(p) => (p.$week ? 6 : "auto")};
+  background: ${(p) => (p.$week ? "#fff" : "none")};
 `;
 
 const HourLabel = styled.div`
@@ -215,8 +274,7 @@ const ResizeHandle = styled.div`
 
 const Draft = styled.div`
   position: absolute;
-  left: 2px;
-  right: 2px;
+  box-sizing: border-box;
   border-radius: 6px;
   border: 1.5px dashed #1f1f1f;
   background: rgba(31, 31, 31, 0.035);
@@ -230,8 +288,7 @@ const Draft = styled.div`
 
 const NowLine = styled.div`
   position: absolute;
-  left: ${GUTTER - 4}px;
-  right: 0;
+  margin-left: -4px;
   height: 0;
   border-top: 1.5px solid #d9604c;
   pointer-events: none;
@@ -276,7 +333,12 @@ const ClearButton = styled.button`
 `;
 
 // ---- component ----
-function Schedule() {
+// days: the days on screen, one for Daily and seven for Weekly
+function Schedule({ days, today, onOpenDay }) {
+  const week = days.length > 1;
+  const hourHeight = week ? WEEK_HOUR_HEIGHT : HOUR_HEIGHT;
+  const pxPerMin = hourHeight / 60;
+  const toPx = (min) => (min - DAY_START) * pxPerMin;
   const [events, setEvents] = useState(loadEvents);
   const [editingId, setEditingId] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -317,13 +379,19 @@ function Schedule() {
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const target = toPx(clamp(nowMinutes(), DAY_START, DAY_END)) - HOUR_HEIGHT * 1.5;
-    el.scrollTop = Math.max(0, target);
-  }, []);
+    const minutes = clamp(nowMinutes(), DAY_START, DAY_END) - DAY_START;
+    el.scrollTop = Math.max(0, (minutes / 60 - 1.5) * hourHeight);
+  }, [hourHeight]);
 
   function minuteAt(clientY) {
     const rect = trackRef.current.getBoundingClientRect();
-    return DAY_START + (clientY - rect.top) / PX_PER_MIN;
+    return DAY_START + (clientY - rect.top) / pxPerMin;
+  }
+
+  function dayAt(clientX) {
+    const rect = trackRef.current.getBoundingClientRect();
+    const i = Math.floor(((clientX - rect.left) / rect.width) * days.length);
+    return days[clamp(i, 0, days.length - 1)];
   }
 
   const updateEvent = useCallback((id, patch) => {
@@ -381,13 +449,16 @@ function Schedule() {
 
     function onMove(e) {
       const d = dragRef.current;
-      if (!d.moved && Math.abs(e.clientY - d.startY) < DRAG_THRESHOLD) return;
+      // in the weekly view a block can also be dragged sideways, to another day
+      const sideways = week && d.type === "move" ? Math.abs(e.clientX - d.startX) : 0;
+      if (!d.moved && Math.max(Math.abs(e.clientY - d.startY), sideways) < DRAG_THRESHOLD) return;
       d.moved = true;
       const m = minuteAt(e.clientY);
 
       if (d.type === "create") {
         const cur = clamp(snapDown(m), DAY_START, DAY_END - SNAP);
         d.draft = {
+          day: d.day,
           start: Math.min(d.anchor, cur),
           end: Math.max(d.anchor, cur) + SNAP,
         };
@@ -395,7 +466,7 @@ function Schedule() {
       } else if (d.type === "move") {
         const len = d.origEnd - d.origStart;
         const start = clamp(d.origStart + snapRound(m - d.grab), DAY_START, DAY_END - len);
-        updateEvent(d.id, { start, end: start + len });
+        updateEvent(d.id, { start, end: start + len, ...(week && { day: dayAt(e.clientX) }) });
       } else if (d.type === "resize") {
         const end = clamp(snapRound(m), d.origStart + SNAP, DAY_END);
         updateEvent(d.id, { end });
@@ -432,13 +503,15 @@ function Schedule() {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
     };
+    // the days and sizes can't change in the middle of a drag
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragging, updateEvent]);
 
   function handleTrackDown(e) {
     if (e.button !== 0 || e.target !== e.currentTarget) return;
     e.preventDefault();
     const anchor = clamp(snapDown(minuteAt(e.clientY)), DAY_START, DAY_END - SNAP);
-    dragRef.current = { type: "create", anchor, startY: e.clientY, moved: false, draft: null };
+    dragRef.current = { type: "create", anchor, day: dayAt(e.clientX), startY: e.clientY, moved: false, draft: null };
     setDragging(true);
   }
 
@@ -449,6 +522,7 @@ function Schedule() {
     dragRef.current = {
       type,
       id: ev.id,
+      startX: e.clientX,
       startY: e.clientY,
       grab: minuteAt(e.clientY),
       origStart: ev.start,
@@ -459,31 +533,52 @@ function Schedule() {
   }
 
   function handleClearAll() {
-    broadcastReturned(unfinishedTasks(events));
-    setEvents([]);
+    broadcastReturned(unfinishedTasks(shown));
+    setEvents((evs) => evs.filter((ev) => !days.includes(ev.day)));
     setEditingId(null);
   }
 
-  const layout = useMemo(() => layoutEvents(events), [events]);
+  const shown = events.filter((ev) => days.includes(ev.day));
+  const layout = Object.assign({}, ...days.map((d) => layoutEvents(shown.filter((ev) => ev.day === d))));
+  const dayWidth = 100 / days.length; // in %
+  const dayLeft = (day) => days.indexOf(day) * dayWidth;
   const editing = events.find((ev) => ev.id === editingId);
-  const showNow = now >= DAY_START && now <= DAY_END;
+  const showNow = days.includes(today) && now >= DAY_START && now <= DAY_END;
+  const minWidth = week ? GUTTER + days.length * MIN_DAY_WIDTH : undefined;
   const hours = [];
   for (let h = START_HOUR; h <= END_HOUR; h++) hours.push(h);
 
   return (
     <Column>
-      <Header>
-        <Label>Schedule</Label>
-        <Hint>Drag on the calendar to add a block</Hint>
-      </Header>
+      {!week && (
+        <Header>
+          <Label>Schedule</Label>
+          <Hint>Drag on the calendar to add a block</Hint>
+        </Header>
+      )}
 
-      <Scroller ref={scrollRef}>
-        <Grid style={{ height: GRID_HEIGHT }}>
-          {hours.map((h) => (
-            <HourLabel key={h} style={{ top: toPx(h * 60) }}>
-              {formatTime(h * 60)}
-            </HourLabel>
-          ))}
+      <Scroller ref={scrollRef} $week={week}>
+        {week && (
+          <DayTitles style={{ minWidth }}>
+            {days.map((d) => (
+              <DayTitle key={d} $today={d === today} title="Open this day" onClick={() => onOpenDay(d)}>
+                {dateFromKey(d).toLocaleDateString("en-US", { weekday: "short" })}
+                <DayNumber>{dateFromKey(d).getDate()}</DayNumber>
+              </DayTitle>
+            ))}
+          </DayTitles>
+        )}
+        <Grid style={{ height: (END_HOUR - START_HOUR) * hourHeight, minWidth }}>
+          <Hours $week={week}>
+            {hours.map((h) => (
+              <HourLabel key={h} style={{ top: toPx(h * 60) }}>
+                {formatTime(h * 60)}
+              </HourLabel>
+            ))}
+            {showNow && (
+              <NowLabel style={{ top: toPx(now) }}>{formatTime(now, false)}</NowLabel>
+            )}
+          </Hours>
 
           <Track
             ref={trackRef}
@@ -497,11 +592,15 @@ function Schedule() {
               <Line key={`${h}-half`} $half style={{ top: toPx(h * 60 + 30) }} />
             ))}
 
-            {events.map((ev) => {
+            {days.slice(1).map((d) => (
+              <DayLine key={d} style={{ left: `${dayLeft(d)}%` }} />
+            ))}
+
+            {shown.map((ev) => {
               const { col, cols } = layout[ev.id];
               const mins = ev.end - ev.start;
-              const height = mins * PX_PER_MIN;
-              const compact = mins <= 15;
+              const height = mins * pxPerMin;
+              const compact = height <= 36;
               const tasks = ev.tasks || [];
               const doneCount = tasks.filter((t) => t.done).length;
               // how many task lines fit under the title + time
@@ -517,8 +616,8 @@ function Schedule() {
                   style={{
                     top: toPx(ev.start) + 1,
                     height: height - 2,
-                    left: `calc(${(col / cols) * 100}% + 2px)`,
-                    width: `calc(${100 / cols}% - 4px)`,
+                    left: `calc(${dayLeft(ev.day) + (col / cols) * dayWidth}% + 2px)`,
+                    width: `calc(${dayWidth / cols}% - 4px)`,
                   }}
                   onMouseDown={(e) => handleBlockDown(e, ev, "move")}
                   onDragOver={(e) => {
@@ -579,24 +678,25 @@ function Schedule() {
               <Draft
                 style={{
                   top: toPx(draft.start),
-                  height: (draft.end - draft.start) * PX_PER_MIN,
+                  height: (draft.end - draft.start) * pxPerMin,
+                  left: `calc(${dayLeft(draft.day)}% + 2px)`,
+                  width: `calc(${dayWidth}% - 4px)`,
                 }}
               >
                 {formatRange(draft.start, draft.end)}
               </Draft>
             )}
-          </Track>
 
-          {showNow && (
-            <>
-              <NowLine style={{ top: toPx(now) }} />
-              <NowLabel style={{ top: toPx(now) }}>{formatTime(now, false)}</NowLabel>
-            </>
-          )}
+            {showNow && (
+              <NowLine
+                style={{ top: toPx(now), left: `${dayLeft(today)}%`, width: `calc(${dayWidth}% + 4px)` }}
+              />
+            )}
+          </Track>
         </Grid>
       </Scroller>
 
-      {events.length > 0 && <ClearButton onClick={handleClearAll}>Clear all</ClearButton>}
+      {shown.length > 0 && <ClearButton onClick={handleClearAll}>Clear all</ClearButton>}
 
       {editing && (
         <BlockEditor

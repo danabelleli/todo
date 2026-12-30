@@ -108,7 +108,7 @@ function describe({ savedAt, data }) {
   const date = Number.isNaN(when.getTime())
     ? "This backup"
     : `The backup from ${when.toLocaleDateString("en-US", { month: "long", day: "numeric" })}`;
-  return `${date} has ${count(data.todos, "to-do")}, ${count(data.scheduleEvents, "schedule block")} and ${count(data.brainDumpNotes, "note")}. It will replace everything in Alba now.`;
+  return `${date} has ${count([...(data.todos || []), ...(data.weeklyTodos || [])], "to-do")}, ${count(data.scheduleEvents, "schedule block")} and ${count(data.brainDumpNotes, "note")}. It will replace everything in Alba now.`;
 }
 
 const SYNC_MESSAGES = {

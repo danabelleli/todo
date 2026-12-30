@@ -14,7 +14,8 @@ const CHECK_EVERY = 5000; // stays well inside Chrome's limit on writes per hour
 const RETRY_AFTER = 60000;
 const MAX_ENTRY_BYTES = 7500; // Chrome allows 8192 per entry
 
-const LISTS = { todo: "todos", event: "scheduleEvents", note: "brainDumpNotes" };
+const LISTS = { todo: "todos", weekTodo: "weeklyTodos", event: "scheduleEvents", note: "brainDumpNotes" };
+const GOALS = ["goals", "weeklyGoals"];
 
 const store = globalThis.chrome?.storage?.sync;
 
@@ -36,8 +37,10 @@ const readJson = (key, fallback) => JSON.parse(localStorage.getItem(key)) ?? fal
 // Everything on this computer as { entryKey: text }
 function readLocal() {
   const entries = { [META]: "1" };
-  const goals = readJson("goals", null);
-  if (goals) entries.goals = stable(goals);
+  for (const key of GOALS) {
+    const goals = readJson(key, null);
+    if (goals) entries[key] = stable(goals);
+  }
   const name = localStorage.getItem("userName");
   if (name) entries.name = stable(name);
   for (const [prefix, key] of Object.entries(LISTS)) {
@@ -47,7 +50,7 @@ function readLocal() {
 }
 
 function writeLocal(entries) {
-  if (entries.goals) localStorage.setItem("goals", entries.goals);
+  for (const key of GOALS) if (entries[key]) localStorage.setItem(key, entries[key]);
   localStorage.setItem("userName", entries.name ? JSON.parse(entries.name) : "");
   for (const [prefix, key] of Object.entries(LISTS)) {
     // keep the order used here; anything new goes at the end, oldest first

@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import styled from "styled-components";
 import TodoItem from "./TodoItem";
 import { useEffect, useState } from "react";
@@ -104,24 +105,25 @@ const ClearButton = styled.button`
   padding: 0;
 `;
 
-function Todo() {
+// storageKey is "todos" or "weeklyTodos"; only the list on screen is active
+function Todo({ storageKey, label, active }) {
   const [todos, setTodos] = useState([]);
   const [content, setContent] = useState("");
   const [dropping, setDropping] = useState(false);
 
   useEffect(() => {
-    const savedTodos = localStorage.getItem("todos");
+    const savedTodos = localStorage.getItem(storageKey);
     if (savedTodos) {
       setTodos(JSON.parse(savedTodos));
     }
-  }, []);
+  }, [storageKey]);
 
-  useDataReplaced(() => setTodos(JSON.parse(localStorage.getItem("todos")) || []));
+  useDataReplaced(() => setTodos(JSON.parse(localStorage.getItem(storageKey)) || []));
 
   function handleAddTodo(todo) {
     setTodos((todos) => {
       const updatedTodos = [...todos, todo];
-      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      localStorage.setItem(storageKey, JSON.stringify(updatedTodos));
       return updatedTodos;
     });
   }
@@ -131,7 +133,7 @@ function Todo() {
       const updatedTodos = todos.map((todo) =>
         todo.id === id ? { ...todo, isChecked: !todo.isChecked } : todo
       );
-      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      localStorage.setItem(storageKey, JSON.stringify(updatedTodos));
       return updatedTodos;
     });
   }
@@ -143,6 +145,7 @@ function Todo() {
 
   // unfinished tasks come back when a block is deleted or the schedule is cleared
   useReturnSync((texts) => {
+    if (!active) return;
     texts.forEach((content) =>
       handleAddTodo({ content, isChecked: false, id: Date.now() + Math.random() })
     );
@@ -161,7 +164,7 @@ function Todo() {
   function handleDelete(id) {
     setTodos((todos) => {
       const updatedTodos = todos.filter((todo) => todo.id !== id);
-      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      localStorage.setItem(storageKey, JSON.stringify(updatedTodos));
       return updatedTodos;
     });
   }
@@ -171,13 +174,13 @@ function Todo() {
       const updatedTodos = todos.map((todo) =>
         todo.id === id ? { ...todo, content } : todo
       );
-      localStorage.setItem("todos", JSON.stringify(updatedTodos));
+      localStorage.setItem(storageKey, JSON.stringify(updatedTodos));
       return updatedTodos;
     });
   }
 
   function handleDeleteAll() {
-    localStorage.removeItem("todos");
+    localStorage.removeItem(storageKey);
     setTodos([]);
   }
 
@@ -211,7 +214,7 @@ function Todo() {
       onDrop={handleDropFromBlock}
     >
       <Header>
-        <Label>To-dos</Label>
+        <Label>{label}</Label>
         <Count>{countLabel}</Count>
       </Header>
 
