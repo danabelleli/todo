@@ -17,6 +17,11 @@ function render() {
 // another Alba tab on this computer saved something
 window.addEventListener('storage', broadcastDataReplaced)
 
-const firstSync = startSync()
-if (firstSync) firstSync.then(render)
-else render()
+// Load the fonts before drawing: notes size themselves to their text, so
+// measuring with a stand-in font would cut some of them off.
+const fonts = Promise.all(
+  ['"Work Sans"', '"Newsreader"'].map((name) => document.fonts.load(`16px ${name}`))
+).catch(() => {})
+const oneSecond = new Promise((done) => setTimeout(done, 1000))
+
+Promise.all([startSync(), Promise.race([fonts, oneSecond])]).then(render)
