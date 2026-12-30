@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B: The quiet one</title>
+<link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="shared.css">
+<style>
+.top { display: flex; justify-content: space-between; align-items: center; max-width: 1160px; margin: 0 auto; padding: 24px; }
+.hero { text-align: center; padding: 56px 24px 0; }
+h1 { font-size: clamp(42px, 6vw, 76px); max-width: 13em; margin: 0 auto; }
+.lead { font-size: 19px; max-width: 44ch; margin: 22px auto 30px; }
+.shot { max-width: 1160px; margin: 36px auto 0; }
+.say { max-width: 760px; margin: 0 auto; padding: 110px 24px; font: 400 clamp(26px, 3.2vw, 36px)/1.35 Newsreader, serif; color: var(--ink); }
+.row { max-width: 1040px; margin: 0 auto; padding: 0 24px 110px; display: grid; grid-template-columns: 1fr 1fr; gap: 72px; align-items: center; }
+.row p { margin-top: 14px; max-width: 40ch; } .row.flip > :first-child { order: 2; }
+.panel { background: #fff; border-radius: 14px; box-shadow: var(--lift); padding: 30px 32px; }
+.panel .checks { margin-top: 10px; font-size: 19px; }
+.panel .block + .block { margin-top: 8px; }
+.board { padding: 34px 24px; display: flex; gap: 18px; justify-content: center; } .board .note { width: 180px; }
+.no { background: #fff; padding: 100px 24px; text-align: center; }
+.no ul { font: 400 clamp(30px, 4.4vw, 50px)/1.3 Newsreader, serif; color: var(--ink); margin-bottom: 24px; } .no p { max-width: 46ch; margin: 0 auto; }
+.me { max-width: 680px; margin: 0 auto; padding: 110px 24px; } .me p { margin-top: 18px; font-size: 19px; }
+.me + div { max-width: 680px; margin: 0 auto; padding: 0 24px; } 
+.end { text-align: center; padding: 120px 24px 80px; } .end .btn { margin-top: 26px; }
+@media (max-width: 800px) { .row { grid-template-columns: 1fr; gap: 28px; padding-bottom: 76px; } .row.flip > :first-child { order: 0; } .say, .me { padding-top: 72px; padding-bottom: 72px; } .hero { padding-top: 28px; } .board .note { width: 50%; min-width: 0; } .shot { overflow: hidden; } .shot img { max-width: none; width: 820px; } }
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="#"><img src="../site/icon.svg" alt="">Alba</a><a class="btn small desk" href="#">Add to Chrome</a></header>
+<main><div class="hero"><h1>A planner for people who are sick of planners.</h1><p class="lead">Goals, to-dos, your schedule and a brain dump. One calm page in Chrome, and nothing to set up.</p><a class="btn desk" href="#">Add to Chrome</a><button class="btn phone">Send it to my computer</button>
+<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p>
+<div class="shot"><img src="../store/images/1-your-day.png" width="1280" height="800" alt="Alba showing three goals, a short to-do list and a schedule with pastel blocks"></div></div>
+<p class="say">You wanted to plan your day. Instead you’re choosing templates, naming projects and catching up on overdue tasks. The planner became one more thing to do.</p>
+<div class="row"><div><h2>Start with three things</h2><p>Your top goals sit above everything else, so the day has a point before it gets busy. The small stuff waits in a simple list below.</p></div><div class="panel"><h3 class="label">Top goals for today</h3><ul class="checks"><li><label><input type="checkbox"><span>Finish the slides for Thursday</span></label></li><li><label><input type="checkbox"><span>Go for a walk</span></label></li><li><label><input type="checkbox" checked><span>Call Grandma</span></label></li></ul></div></div>
+<div class="row flip"><div><h2>See what really fits</h2><p>Drag on the calendar to block out time, then drag your to-dos into it. If you don’t finish, clear the day and they go back to your list.</p></div><div class="panel"><div class="block" style="--c:var(--green);min-height:140px"><b>Slides</b><small>9 – 10:30 AM</small>Pick the photos<br>Ask Sam for the numbers</div><div class="block" style="--c:var(--yellow)"><b>Coffee break</b><small>10:40 – 11 AM</small></div><div class="block" style="--c:var(--purple)"><b>Small stuff</b><small>11 AM – 12 PM</small>Reply to Noa</div></div></div>
+<div class="row"><div><h2>Get the rest out of your head</h2><p>Ideas and maybes go on sticky notes in the brain dump. They’ll be there when you want them, and out of the way until then.</p></div><div class="board"><div class="note" style="--c:var(--pink);--r:-1.5deg">Gift idea for Mom: a pottery class?</div><div class="note" style="--c:var(--blue);--r:1deg">Weekend trip: train or car?</div></div></div>
+<div class="no"><ul><li>No account.</li><li>No ads or tracking.</li><li>No streaks, points or guilt.</li></ul><p>Your planner is saved on your computer, and I never see any of it.</p></div>
+<div class="me"><h2>Why I made it</h2><p>I made Alba for myself, because every planner I tried felt like more work. I use it every day. If it helps you too, that makes me happy.</p></div>
+<div><div class="faq">
+<details><summary>Is it really free?</summary><p>Yes, while Alba is in early access. Later it will be a one-time payment, never a subscription. If you install it now, it stays free for you.</p></details>
+<details><summary>Who can see what I write?</summary><p>Only you. Your planner is saved on your computer. If you use Chrome sync, it also goes through your own Google account to your other computers. Alba has no server, so none of it ever reaches me.</p></details>
+<details><summary>Will it take over my new tab page?</summary><p>No. Alba opens when you click its little sunrise icon, and only then.</p></details>
+<details><summary>Can I use it on my phone?</summary><p>Not right now. Alba is made for Chrome on a computer, in a full window or a split screen.</p></details>
+</div></div>
+<div class="end"><h2>Make today a little calmer.</h2><a class="btn desk" href="#">Add to Chrome</a><button class="btn phone">Send it to my computer</button>
+<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p></div></main>
+<footer><span>Alba</span><a href="../site/alba-privacy.html">Privacy policy</a><a href="mailto:hello@mycozyreader.app">Contact</a></footer>
+<script src="shared.js"></script>
+</body></html>

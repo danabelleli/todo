@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Weekly view</title>
+<link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="shared.css">
+<style>
+body { height: 100vh; overflow: hidden; display: flex; padding: 26px 8px 26px 26px; font-size: 15px; line-height: 1.4; }
+button { font: inherit; border: 0; background: none; color: inherit; cursor: pointer; }
+.card { flex: 1; min-width: 0; background: #fff; border-radius: 14px; box-shadow: var(--lift); display: flex; flex-direction: column; overflow: hidden; position: relative; z-index: 1; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; padding: 16px 34px 14px; border-bottom: 1px solid var(--line); }
+.head small { display: block; font: 600 12px/1.4 "Work Sans"; letter-spacing: .16em; text-transform: uppercase; color: #8a8a8a; }
+.head h1 { font-size: 27px; line-height: 1.05; margin-top: 3px; } .head time { font: 400 30px/1 Newsreader, serif; color: var(--ink); }
+.body { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); grid-template-columns: 42.55% minmax(0, 1fr); }
+.week .body { grid-template-columns: 21.3% minmax(0, 1fr); }
+.left { --pad: 34px; border-right: 1px solid var(--line); overflow-y: auto; min-width: 0; } .week .left { --pad: 22px; }
+.left section { padding: 16px var(--pad); } .left section + section { border-top: 1px solid var(--line); }
+.left .checks { margin-top: 8px; } .left .checks label { padding: 7px 0; align-items: flex-start; line-height: 1.45; } .left .checks span { min-width: 0; overflow-wrap: anywhere; }
+.goals .checks { font-size: 19px; } .week .goals .checks { font-size: 16px; }
+.todos li { border-bottom: 1px solid #f3f3f3; }
+.add { display: flex; gap: 10px; margin: 8px 0 6px; } .add input { flex: 1; min-width: 0; font: inherit; border: 0; border-bottom: 1.5px solid #e7e7e7; padding: 8px 2px; color: var(--ink); outline: 0; } .add input:focus { border-color: #1f1f1f; } .add input::placeholder { color: #8f8f8f; }
+.add button { background: #1f1f1f; color: #fff; font-weight: 600; font-size: 13.5px; border-radius: 9px; padding: 8px 16px; }
+.right { min-width: 0; display: flex; flex-direction: column; } .right > .label { padding: 16px 34px 8px; } .week .right > .label { display: none; }
+.scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 28px 16px 14px; } .week .scroll { padding: 0 20px 16px 6px; }
+.days { position: sticky; top: 0; z-index: 9; background: #fff; display: grid; grid-template-columns: 52px repeat(var(--n), minmax(var(--min), 1fr)); border-bottom: 1px solid var(--line); min-width: fit-content; }
+.day-title { padding: 13px 4px 11px; font-size: 13px; color: #5f5f5f; border-left: 1px solid var(--line); text-align: center; } .day-title b { font: 500 20px/1.1 Newsreader, serif; color: var(--ink); margin-left: 5px; }
+.day-title:hover { background: #f6f5f3; } .day-title.today { background: #f3f1ee; color: var(--ink); font-weight: 600; }
+.daily .days { display: none; } .daily .scroll { padding-top: 10px; }
+.grid { position: relative; display: grid; grid-template-columns: 52px repeat(var(--n), minmax(var(--min), 1fr)); height: calc(18 * var(--h)); min-width: fit-content; user-select: none; margin-top: 10px; }
+.hours { position: relative; } .hours span { position: absolute; right: 9px; transform: translateY(-50%); font-size: 11.5px; color: #8a8a8a; white-space: nowrap; }
+.col { position: relative; border-left: 1px solid #e9e8e5; cursor: crosshair; background: repeating-linear-gradient(#efefef 0 1px, transparent 1px var(--h)); }
+.ev { position: absolute; left: 3px; right: 3px; border-radius: 6px; background: var(--c); padding: 5px 8px; overflow: hidden; cursor: grab; box-shadow: inset 0 0 0 1px rgba(0,0,0,.035); color: var(--ink); z-index: 2; }
+.ev b { display: block; font-weight: 500; font-size: 13px; line-height: 1.25; overflow-wrap: break-word; } .ev small { display: block; font-size: 11px; color: #626262; } .ev li { font-size: 12px; color: #3a3a3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev li::before { content: "•"; margin-right: 5px; color: #777; }
+.ev.short { padding: 2px 8px; } .ev.short b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ev.short small { display: none; }
+.ev.moving { cursor: grabbing; z-index: 6; box-shadow: 0 0 0 1.5px #1f1f1f, 0 10px 20px -10px rgba(20,20,20,.4); }
+.ev i { position: absolute; inset: auto 0 0; height: 7px; cursor: ns-resize; }
+.now { position: absolute; left: 0; right: 0; border-top: 1.5px solid #d9604c; z-index: 5; pointer-events: none; } .now::before { content: ""; position: absolute; left: -4px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: #d9604c; }
+.dump { flex: 1; margin: 20px 34px 26px; padding: 40px; display: flex; flex-wrap: wrap; gap: 30px; align-content: flex-start; }
+.rail { flex: none; display: flex; flex-direction: column; gap: 8px; padding-top: 96px; }
+.rail button { width: 36px; margin-left: -4px; padding: 20px 0 20px 4px; border-radius: 0 10px 10px 0; writing-mode: vertical-rl; font: 600 11.5px/1 "Work Sans"; letter-spacing: .14em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; color: #5f5f5f; background: var(--c); box-shadow: inset 6px 0 8px -6px rgba(20,20,20,.18); }
+.rail button.on { position: relative; z-index: 2; background: #fff; color: #161616; box-shadow: 4px 6px 14px -8px rgba(20,20,20,.25); }
+[hidden] { display: none !important; }
+@media (max-width: 820px) { .body, .week .body { display: block; overflow-y: auto; } .left { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; } .right { height: calc(100vh - 170px); } }
+@media (max-width: 560px) { body { padding: 10px 4px 10px 10px; } .rail button { width: 28px; } .head { padding: 14px 24px; } .head h1, .head time { font-size: 21px; } }
+</style></head>
+<body>
+<main class="card daily" id="card">
+  <header class="head"><div><small id="over"></small><h1>Good Morning, Emma</h1></div><time id="date"></time></header>
+  <div class="body" id="planner">
+    <div class="left"><section class="goals"><h2 class="label" id="goalsTitle"></h2><ul class="checks" id="goals"></ul></section>
+    <section class="todos"><h2 class="label" id="todosTitle"></h2><form class="add" id="add"><input placeholder="Add a to-do..." aria-label="Add a to-do"><button>Add</button></form><ul class="checks" id="todos"></ul></section></div>
+    <div class="right"><h2 class="label">Schedule</h2><div class="scroll" id="scroll"><div class="days" id="days"></div><div class="grid" id="grid"></div></div></div>
+  </div>
+  <div class="board dump" id="dump" hidden><div class="note" style="--c:var(--pink);--r:-1deg">Gift idea for Mom: a pottery class?</div><div class="note" style="--c:var(--yellow);--r:1.5deg">Try that lentil soup recipe</div><div class="note" style="--c:var(--blue);--r:-.5deg">Weekend trip: train or car?</div></div>
+</main>
+<nav class="rail" aria-label="Views"><button data-tab="daily" style="--c:var(--blue)">Daily</button><button data-tab="weekly" style="--c:var(--green)">Weekly</button><button data-tab="dump" style="--c:var(--yellow)">Brain dump</button></nav>
+<script>
+// Mockup only: example content, nothing is saved.
+const $ = (id) => document.getElementById(id), START = 5 * 60, END = 23 * 60, SNAP = 10;
+const G = '#d2f0dc', B = '#d4e7fb', P = '#e3dafb', K = '#fbd9e5', Y = '#faefc4';
+const now = new Date(), today = (now.getDay() + 6) % 7; // Monday = 0
+const dateOf = (i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - today + i);
+const at = (h, m = 0) => h * 60 + m;
+let events = [
+  [0, at(9), at(10, 30), 'Slides', G, ['Write the outline', 'Pick the photos']], [0, at(13), at(14), 'Lunch with Maya', Y],
+  [1, at(8), at(9), 'Gym', B], [1, at(10), at(12), 'Client work', P, ['Send the draft', 'Reply to Noa']],
+  [2, at(9), at(10, 30), 'Slides', G, ['Ask Sam for the numbers']], [2, at(10, 40), at(11), 'Coffee break', Y], [2, at(11), at(12), 'Small stuff', P, ['Pay the electricity bill']], [2, at(15), at(16), 'Dentist', K],
+  [3, at(8), at(9), 'Gym', B], [3, at(10), at(11, 30), 'Present the slides', G], [4, at(9, 30), at(12), 'Client work', P, ['Invoice']], [4, at(16), at(16, 30), 'Plan next week', Y],
+  [5, at(10), at(12), 'Farmers market', K], [6, at(11), at(12, 30), 'Call Grandma', B],
+].map(([day, start, end, title, color, tasks = []], id) => ({ id, day, start, end, title, color, tasks }));
+const lists = {
+  daily: { goals: [['Finish the slides'], ['Go for a walk'], ['Call Grandma', 1]], todos: [['Order cat food'], ['Book the dentist'], ['Water the plants', 1]] },
+  weekly: { goals: [['Present the slides'], ['Gym twice'], ['One screen-free evening']], todos: [['Return library books'], ['Send the invoice'], ['Clean the fridge'], ['Buy a birthday card', 1]] },
+};
+let tab = 'daily', day = today, drag = null;
+const time = (m, ap = true) => `${(Math.floor(m / 60) + 11) % 12 + 1}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''}${ap ? (m < 720 ? ' AM' : ' PM') : ''}`;
+const range = (a, b) => `${time(a, (a < 720) !== (b < 720))} – ${time(b)}`;
+const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const H = () => (tab === 'weekly' ? 60 : 144);
+
+function fill(id, items) {
+  $(id).replaceChildren(...items.map((it) => { const li = el('li'), l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = !!it[1]; c.onchange = () => { it[1] = c.checked; }; l.append(c, el('span', '', it[0])); li.append(l); return li; }));
+}
+function drawGrid() {
+  const days = tab === 'weekly' ? [0, 1, 2, 3, 4, 5, 6] : [day], h = H(), y = (m) => (m - START) * h / 60;
+  for (const n of [$('days'), $('grid')]) { n.style.setProperty('--n', days.length); n.style.setProperty('--h', h + 'px'); n.style.setProperty('--min', tab === 'weekly' ? '104px' : '0px'); }
+  $('days').replaceChildren(el('span'), ...days.map((d) => { const b = el('button', 'day-title' + (d === today ? ' today' : ''), dateOf(d).toLocaleDateString('en-US', { weekday: 'short' })); b.append(el('b', '', dateOf(d).getDate())); b.title = 'Open this day'; b.onclick = () => { day = d; tab = 'daily'; draw(); }; return b; }));
+  const hours = el('div', 'hours'); for (let m = START; m <= END; m += 60) { const s = el('span', '', time(m)); s.style.top = y(m) + 'px'; hours.append(s); }
+  $('grid').replaceChildren(hours, ...days.map((d) => {
+    const col = el('div', 'col'); col.dataset.day = d;
+    for (const e of events.filter((e) => e.day === d)) {
+      const b = el('div', 'ev' + ((e.end - e.start) * h / 60 < 38 ? ' short' : '') + (drag?.e === e ? ' moving' : '')); b.dataset.id = e.id;
+      b.style.cssText = `--c:${e.color};top:${y(e.start) + 1}px;height:${(e.end - e.start) * h / 60 - 2}px`;
+      const ul = el('ul'); ul.append(...e.tasks.map((t) => el('li', '', t))); b.append(el('b', '', e.title), el('small', '', range(e.start, e.end)), ul, el('i')); col.append(b);
+    }
+    const m = now.getHours() * 60 + now.getMinutes(); if (d === today && m > START && m < END) { const n = el('div', 'now'); n.style.top = y(m) + 'px'; col.append(n); }
+    return col;
+  }));
+}
+function draw() {
+  const w = tab === 'weekly';
+  $('card').className = 'card ' + (w ? 'week' : 'daily'); $('planner').hidden = tab === 'dump'; $('dump').hidden = tab !== 'dump';
+  document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  const d = dateOf(tab === 'dump' ? today : day);
+  $('over').textContent = w ? 'This week' : d.toLocaleDateString('en-US', { weekday: 'long' });
+  $('date').textContent = w ? `${short(dateOf(0))} – ${short(dateOf(6))}` : d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  if (tab === 'dump') return;
+  $('goalsTitle').textContent = w ? 'Weekly goals' : 'Top goals for today'; $('todosTitle').textContent = w ? 'Weekly to-dos' : 'To-dos';
+  fill('goals', lists[tab].goals); fill('todos', lists[tab].todos); drawGrid();
+  $('scroll').scrollTop = (w ? 2.6 : 3.7) * H();
+}
+document.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; day = today; draw(); }; });
+$('add').onsubmit = (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) { lists[tab].todos.unshift([i.value.trim()]); i.value = ''; fill('todos', lists[tab].todos); } };
+
+const minute = (ev) => START + (ev.clientY - $('grid').getBoundingClientRect().top) * 60 / H(), snap = (m) => Math.round(m / SNAP) * SNAP, clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+$('grid').onpointerdown = (ev) => {
+  if (ev.button) return; const col = ev.target.closest('.col'); if (!col) return; ev.preventDefault();
+  const b = ev.target.closest('.ev'), m = minute(ev);
+  if (b) { const e = events.find((x) => x.id === +b.dataset.id); drag = { e, type: ev.target.tagName === 'I' ? 'size' : 'move', grab: m - e.start }; }
+  else drag = { type: 'new', day: +col.dataset.day, from: clamp(Math.floor(m / SNAP) * SNAP, START, END - SNAP) };
+};
+window.onpointermove = (ev) => {
+  if (!drag) return; const m = minute(ev);
+  if (drag.type === 'new' && !drag.e) { if (Math.abs(m - drag.from) < SNAP) return; drag.e = { id: Date.now(), day: drag.day, start: drag.from, end: drag.from + SNAP, title: 'New block', color: G, tasks: [] }; events.push(drag.e); }
+  const e = drag.e;
+  if (drag.type === 'move') { const len = e.end - e.start; e.start = clamp(snap(m - drag.grab), START, END - len); e.end = e.start + len;
+    for (const c of document.querySelectorAll('.col')) { const r = c.getBoundingClientRect(); if (ev.clientX >= r.left && ev.clientX < r.right) e.day = +c.dataset.day; } }
+  else e.end = clamp(snap(m), e.start + SNAP, END);
+  drawGrid();
+};
+window.onpointerup = () => { if (drag) { drag = null; drawGrid(); } };
+draw();
+</script></body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unlock 1: The planner page</title>
+<link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="shared.css"><link rel="stylesheet" href="unlock.css"><style>
+body { padding: 26px; min-height: 100vh; display: flex; }
+.card { flex: 1; max-width: 1320px; margin: 0 auto; background: #fff; border-radius: 14px; box-shadow: var(--lift); display: flex; flex-direction: column; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; border-bottom: 1px solid var(--line); } .top time { font: 400 26px/1 Newsreader, serif; color: var(--ink); }
+.split { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; }
+.left { padding: 48px 40px; border-right: 1px solid var(--line); } .left > div { max-width: 540px; }
+h1 { font-size: clamp(36px, 4vw, 52px); } .lead { margin: 14px 0 26px; }
+.right { padding: 34px 40px; } .hours { display: grid; grid-template-columns: 60px 1fr; gap: 8px 0; margin-top: 18px; } .hours span { font-size: 13px; color: var(--quiet); padding-top: 2px; }
+@media (max-width: 860px) { body { padding: 10px; } .split { grid-template-columns: 1fr; } .right { display: none; } .left { border: 0; padding: 34px 24px; } .left > div { margin: 0 auto; } .top { padding: 18px 24px; } .top time { font-size: 21px; } }
+</style></head>
+<body><main class="card"><header class="top"><span class="brand"><img src="../site/icon.svg" alt="">Alba</span><time id="date"></time></header>
+<div class="split"><div class="left"><div data-step="pay"><h1>Your planner is ready.</h1><p class="lead">Choose a plan to start using Alba.</p>
+<form class="pay" action="unlock-thanks.html"><fieldset class="plans" aria-label="Choose a plan">
+<label class="plan" style="--c:#eaf7ee"><input type="radio" name="plan" value="yearly" checked><b>Yearly</b><span class="price">$35 <small>a year</small></span><em>About 3 months free</em></label>
+<label class="plan" style="--c:#eaf7ee"><input type="radio" name="plan" value="monthly"><b>Monthly</b><span class="price">$3.99 <small>a month</small></span><em>Cancel anytime</em></label>
+</fieldset><button class="btn">Continue to payment</button><p class="under">Renews automatically until you cancel. Secure payment with Stripe.</p></form>
+<p class="have"><button class="link" id="have">I already paid</button></p></div>
+<div data-step="email" hidden><h1>Already paid?</h1><p class="lead">Enter the email you paid with, and we’ll send you a 6-digit code.</p>
+<form id="find"><div class="code"><input id="email" type="email" required aria-label="Email" placeholder="you@example.com"><button class="btn">Send code</button></div><p class="err"></p></form>
+<button class="link back">Back to prices</button></div>
+<div data-step="code" hidden><h1>Check your email</h1><p class="lead">Enter the 6-digit code we sent you.</p>
+<form id="unlock"><div class="code"><input id="code" inputmode="numeric" maxlength="6" aria-label="6-digit code" placeholder="123456" autocomplete="off"><button class="btn">Unlock Alba</button></div><p class="err" role="alert"></p></form>
+<button class="link back">Back to prices</button></div>
+<div data-step="done" hidden><h1>You’re all set.</h1><p class="lead">Alba is unlocked. Start with the one thing that matters most today.</p><a class="btn" href="../">Open my planner</a></div></div>
+<div class="right" aria-hidden="true"><p class="label">A day in Alba</p><div class="hours">
+<span>9 AM</span><div class="block" style="--c:var(--green);min-height:150px"><b>Slides</b><small>9 – 10:30 AM</small>Pick the photos<br>Ask Sam for the numbers</div>
+<span>10:40</span><div class="block" style="--c:var(--yellow)"><b>Coffee break</b><small>10:40 – 11 AM</small></div>
+<span>11 AM</span><div class="block" style="--c:var(--purple);min-height:110px"><b>Small stuff</b><small>11 AM – 12 PM</small>Reply to Noa<br>Pay the electricity bill</div>
+<span>1 PM</span><div class="block" style="--c:var(--blue)"><b>A walk</b><small>1 – 1:30 PM</small></div></div></div></div></main><script>document.getElementById('date').textContent = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' });</script><script src="unlock.js"></script></body></html>

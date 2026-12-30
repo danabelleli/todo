@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C: One day with Alba</title>
+<link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="shared.css">
+<style>
+.top { max-width: 1120px; margin: 0 auto; padding: 24px; display: flex; justify-content: space-between; align-items: center; }
+.hero { max-width: 1120px; margin: 0 auto; padding: 56px 24px 90px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+h1 { font-size: clamp(44px, 5.8vw, 74px); } .lead { font-size: 19px; margin: 22px 0 30px; max-width: 40ch; }
+.pile { position: relative; height: 400px; } .pile .note { position: absolute; }
+.day { background: #fff; box-shadow: var(--lift); border-radius: 14px; max-width: 1120px; margin: 0 auto; padding: 64px 48px 64px 0; position: relative; }
+.day > h2 { padding: 0 0 36px 120px; }
+.hour { display: grid; grid-template-columns: 96px 1fr; gap: 24px; } .hour + .hour { margin-top: 10px; }
+.hour > time { text-align: right; font-size: 14px; color: var(--quiet); border-top: 1px solid var(--line); padding-top: 8px; }
+.big { background: var(--c); border-radius: 10px; padding: 40px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; min-height: 290px; }
+.big h3 { font-size: 32px; } .big p { margin-top: 12px; max-width: 38ch; color: #2f2f2f; }
+.inner { background: #fff; border-radius: 10px; padding: 20px 24px; box-shadow: 0 10px 24px -18px rgba(20,20,20,.4); } .inner .checks label { padding: 8px 0; }
+.inner .block + .block { margin-top: 6px; }
+.notes { display: flex; gap: 16px; justify-content: center; } .notes .note { width: 160px; min-height: 125px; }
+.now { position: absolute; left: 0; right: 48px; top: 150px; height: 0; border-top: 1.5px solid #d9604c; pointer-events: none; z-index: 2; margin-left: 108px; }
+.now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: #d9604c; }
+.now span { position: absolute; right: calc(100% + 10px); top: -12px; font: 600 13px/22px "Work Sans"; color: #b4442f; background: #fff; padding: 0 4px; white-space: nowrap; }
+.after { max-width: 1120px; margin: 0 auto; padding: 100px 24px; display: grid; grid-template-columns: 1fr 1.3fr; gap: 80px; } .after p { margin-top: 14px; } .after .faq p { margin: 0; }
+.end { text-align: center; padding: 30px 24px 90px; } .end .btn { margin-top: 26px; }
+@media (max-width: 800px) { .hero { grid-template-columns: 1fr; padding: 28px 24px 56px; } .pile { height: 310px; } .pile .note { width: 155px; min-height: 115px; } .pile .note:nth-child(3) { left: 0 !important; } .day { margin: 0 10px; padding: 40px 14px 24px; } .day > h2 { padding: 0 8px 24px; } .hour { grid-template-columns: 1fr; gap: 6px; } .hour > time { text-align: left; padding-left: 8px; } .big { grid-template-columns: 1fr; padding: 26px 22px; gap: 26px; } .now { display: none; } .after { grid-template-columns: 1fr; gap: 44px; padding: 64px 24px; } .notes .note { width: 50%; } }
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="#"><img src="../site/icon.svg" alt="">Alba</a><a class="btn small desk" href="#">Add to Chrome</a></header>
+<main><div class="hero"><div><h1>Too much in your head? Put it down here.</h1><p class="lead">Alba is one calm page in Chrome for your goals, your to-dos and your day. There’s nothing to set up.</p><a class="btn desk" href="#">Add to Chrome</a><button class="btn phone">Send it to my computer</button>
+<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p></div>
+<div class="pile" aria-hidden="true"><div class="note" style="--c:var(--yellow);--r:-4deg;left:4%;top:20px">Finish the slides!!</div><div class="note" style="--c:var(--pink);--r:3deg;right:4%;top:0">Call Grandma back</div><div class="note" style="--c:var(--blue);--r:2deg;left:16%;top:150px">Book the dentist. Again.</div><div class="note" style="--c:var(--purple);--r:-3deg;right:0;top:165px">What was I about to do?</div></div></div>
+<div class="day" id="day"><h2>One day with Alba</h2><div class="now desk" id="now"><span>8 AM</span></div>
+<div class="hour"><time>8 AM</time><div class="big" style="--c:var(--yellow)"><div><h3>Empty your head</h3><p>Put every loose thought on a sticky note in the brain dump. You don’t have to sort any of it.</p></div><div class="notes"><div class="note" style="--c:#fff;--r:-2deg">Gift idea for Mom: a pottery class?</div><div class="note" style="--c:#fff;--r:1.5deg">Weekend trip: train or car?</div></div></div></div>
+<div class="hour"><time>8:10 AM</time><div class="big" style="--c:var(--pink)"><div><h3>Choose what matters</h3><p>Pick your top goals for today. Three is plenty.</p></div><div class="inner"><ul class="checks"><li><label><input type="checkbox"><span>Finish the slides</span></label></li><li><label><input type="checkbox"><span>Go for a walk</span></label></li><li><label><input type="checkbox"><span>Call Grandma</span></label></li></ul></div></div></div>
+<div class="hour"><time>9 AM</time><div class="big" style="--c:var(--green)"><div><h3>Give it a time</h3><p>Drag on the calendar to make a block, then drag your to-dos into it. You’ll see what really fits.</p></div><div class="inner"><div class="block" style="--c:var(--green);min-height:110px"><b>Slides</b><small>9 – 10:30 AM</small>Pick the photos</div><div class="block" style="--c:var(--yellow)"><b>Coffee break</b><small>10:40 – 11 AM</small></div></div></div></div>
+<div class="hour"><time>6 PM</time><div class="big" style="--c:var(--purple)"><div><h3>Leave it unfinished</h3><p>Clear the day, and whatever’s left in your schedule goes back to your to-dos. No streak to break. No red numbers.</p></div><div class="inner"><p class="label" style="margin:0 0 6px">To-dos</p><ul class="checks"><li><label><input type="checkbox"><span>Ask Sam for the numbers</span></label></li><li><label><input type="checkbox"><span>Reply to Noa</span></label></li></ul></div></div></div></div>
+<div class="after"><div><h2>Why I made it</h2><p>I made Alba for myself, because every planner I tried felt like more work. I use it every day. If it helps you too, that makes me happy.</p><p>There’s no account, no ads and no tracking. Your planner is saved on your computer, and I never see it.</p></div><div class="faq">
+<details><summary>Is it really free?</summary><p>Yes, while Alba is in early access. Later it will be a one-time payment, never a subscription. If you install it now, it stays free for you.</p></details>
+<details><summary>Who can see what I write?</summary><p>Only you. Your planner is saved on your computer. If you use Chrome sync, it also goes through your own Google account to your other computers. Alba has no server, so none of it ever reaches me.</p></details>
+<details><summary>Will it take over my new tab page?</summary><p>No. Alba opens when you click its little sunrise icon, and only then.</p></details>
+<details><summary>Can I use it on my phone?</summary><p>Not right now. Alba is made for Chrome on a computer, in a full window or a split screen.</p></details>
+</div></div>
+<div class="end"><h2>Tomorrow morning could start like this.</h2><a class="btn desk" href="#">Add to Chrome</a><button class="btn phone">Send it to my computer</button>
+<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p></div></main>
+<footer><span>Alba</span><a href="../site/alba-privacy.html">Privacy policy</a><a href="mailto:hello@mycozyreader.app">Contact</a></footer>
+<script src="shared.js"></script><script>
+// the red "now" line moves through the day as you scroll
+const day = document.getElementById('day'), now = document.getElementById('now');
+const rows = [...day.querySelectorAll('.hour')], mins = [480, 490, 540, 1080, 1140];
+function tick() {
+  const base = day.getBoundingClientRect().top;
+  const edges = rows.map((r) => r.getBoundingClientRect().top - base);
+  const last = rows[rows.length - 1].getBoundingClientRect();
+  edges.push(last.bottom - base);
+  const y = Math.min(Math.max(innerHeight * .5 - base, edges[0]), edges[4]);
+  let i = 3; while (i > 0 && y < edges[i]) i--;
+  const m = Math.round(mins[i] + (mins[i + 1] - mins[i]) * (y - edges[i]) / (edges[i + 1] - edges[i]));
+  now.style.top = y + 'px';
+  now.firstElementChild.textContent = ((Math.floor(m / 60) + 11) % 12 + 1) + ':' + String(m % 60).padStart(2, '0');
+}
+addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick); tick();
+</script>
+</body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unlock 2: The panel</title>
+<link rel="icon" href="../site/icon.svg"><link rel="stylesheet" href="shared.css"><link rel="stylesheet" href="unlock.css"><style>
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.behind { position: fixed; inset: 0; background: url(../store/images/1-your-day.png) center top / cover; filter: blur(5px); transform: scale(1.02); opacity: .75; }
+.panel { position: relative; width: 100%; max-width: 540px; background: #fff; border-radius: 14px; box-shadow: 0 30px 80px -24px rgba(20,20,20,.4); padding: 38px 40px 30px; overflow: hidden; }
+.panel { text-align: center; } .panel > img { margin: 0 auto; } .code input { text-align: left; } .back { margin-top: 8px; }
+.panel::before { content: ""; position: absolute; inset: 0 0 auto; height: 8px; background: var(--green); }
+h1 { font-size: 38px; margin-top: 20px; } .lead { margin: 10px 0 24px; }
+@media (max-width: 520px) { body { padding: 12px; } .panel { padding: 34px 22px 24px; } h1 { font-size: 33px; } }
+</style></head>
+<body><div class="behind" aria-hidden="true"></div><main class="panel"><img src="../site/icon.svg" width="44" height="44" alt="Alba"><div data-step="pay"><h1>Your planner is ready.</h1><p class="lead">Choose a plan to start using Alba.</p>
+<form class="pay" action="unlock-thanks.html"><fieldset class="plans" aria-label="Choose a plan">
+<label class="plan" style="--c:#eaf7ee"><input type="radio" name="plan" value="yearly" checked><b>Yearly</b><span class="price">$35 <small>a year</small></span><em>About 3 months free</em></label>
+<label class="plan" style="--c:#eaf7ee"><input type="radio" name="plan" value="monthly"><b>Monthly</b><span class="price">$3.99 <small>a month</small></span><em>Cancel anytime</em></label>
+</fieldset><button class="btn">Continue to payment</button><p class="under">Renews automatically until you cancel. Secure payment with Stripe.</p></form>
+<p class="have"><button class="link" id="have">I already paid</button></p></div>
+<div data-step="email" hidden><h1>Already paid?</h1><p class="lead">Enter the email you paid with, and we’ll send you a 6‑digit code.</p>
+<form id="find"><div class="code"><input id="email" type="email" required aria-label="Email" placeholder="you@example.com"><button class="btn">Send code</button></div></form>
+<button class="link back">Back to prices</button></div>
+<div data-step="code" hidden><h1>Check your email</h1><p class="lead">Enter the 6‑digit code we sent you.</p>
+<form id="unlock"><div class="code"><input id="code" inputmode="numeric" maxlength="6" aria-label="6‑digit code" placeholder="123456" autocomplete="off"><button class="btn">Unlock Alba</button></div><p class="err" role="alert"></p></form>
+<button class="link back">Back to prices</button></div>
+<div data-step="done" hidden><h1>You’re all set.</h1><p class="lead">Alba is unlocked. Start with the one thing that matters most today.</p><a class="btn" href="../">Open my planner</a></div></main><script src="unlock.js"></script></body></html>
