@@ -35,7 +35,7 @@ ul { list-style: none; }
 .notify .btn { flex: 1 0 auto; height: 39px; } .notify .btn:disabled { background: #5a5a5a; cursor: default; }
 .notify .trap { position: absolute; left: -9999px; }
 .notify .under.bad { color: #a33a2f; } .notify.sent .under { font-size: 17px; color: var(--ink); margin-top: 0; }
-.under { font-size: 14px; color: var(--quiet); margin-top: 12px; }
+.under { font-size: 14px; color: var(--quiet); margin-top: 12px; text-wrap: balance; }
 .phone { display: none; }
 @media (hover: none) and (pointer: coarse) { .desk { display: none !important; } .btn.phone { display: inline-block; } .under.phone { display: block; } }
 
@@ -101,9 +101,9 @@ section { border-top: 1px solid var(--line); padding: 68px 40px; }
 <p class="lead">Alba is a simple daily planner for Chrome, for people who are sick of complicated ones.</p>
 <form class="notify">
 <div class="row"><input type="email" name="email" placeholder="you@example.com" aria-label="Your email" autocomplete="email" maxlength="320" required><input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Email me at launch</button></div>
-<p class="under" role="status">Coming soon to Chrome. Free during early access. No account.</p></form>
+<p class="under" role="status">Coming soon to Chrome. Early access price: $19.99 once, yours for life.</p></form>
 <div class="install" hidden><a class="btn desk" data-store>Add to Chrome</a><button class="btn phone">Send it to my computer</button>
-<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p></div>
+<p class="under desk">Early access price: $19.99 once, yours for life.</p><p class="under phone">Alba works in Chrome on a computer.</p></div>
 <div class="todo"><h2 class="label">To start using it</h2><ul class="checks">
 <li><label><input type="checkbox" checked><span>Make an account</span></label></li>
 <li><label><input type="checkbox" checked><span>Watch a tutorial</span></label></li>
@@ -119,16 +119,16 @@ section { border-top: 1px solid var(--line); padding: 68px 40px; }
 <div class="board"><div class="note" style="--c:var(--pink);--r:-1deg">Gift idea for Mom: a pottery class?</div><div class="note" style="--c:var(--yellow);--r:1.5deg">Try that lentil soup recipe<br><br>- lemon<br>- too much garlic</div><div class="note" style="--c:var(--blue);--r:-.5deg">Weekend trip: train or car?</div></div></section>
 <section class="two"><div><h2>What you won’t find</h2><p>No account. No ads. No tracking. No streaks, points or reminders telling you you’re behind.</p></div><div><h2>Why I made it</h2><p>I made Alba for myself, because every planner I tried felt like more work. I use it every day. If it helps you too, that makes me happy.</p></div></section>
 <section class="q" id="questions"><h2>Good to know</h2><div class="faq">
-<details><summary>Is it free?</summary><p>Yes, Alba is free while it’s in early access.</p></details>
+<details><summary>How much is it?</summary><p>$19.99 during early access. You pay once and it’s yours for life. When early access ends, Alba will be a monthly or yearly subscription for new people. If you bought it before then, you won’t pay again.</p></details>
 <details><summary>Who can see what I write?</summary><p>Only you. Your planner is saved on your computer. If you use Chrome sync, it also goes through your own Google account to your other computers. Alba has no server, so none of it ever reaches me.</p></details>
 <details><summary>Will it take over my new tab page?</summary><p>No. Alba opens when you click its little sunrise icon, and only then.</p></details>
 <details><summary>Can I use it on my phone?</summary><p>Alba is a Chrome extension, and Chrome on phones doesn’t run extensions. It works in Chrome on your computer, in a full window or a split screen.</p></details>
 </div></section>
 <section class="end"><h2>Today is a good day to start.</h2><form class="notify">
 <div class="row"><input type="email" name="email" placeholder="you@example.com" aria-label="Your email" autocomplete="email" maxlength="320" required><input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Email me at launch</button></div>
-<p class="under" role="status">Coming soon to Chrome. Free during early access. No account.</p></form>
+<p class="under" role="status">Coming soon to Chrome. Early access price: $19.99 once, yours for life.</p></form>
 <div class="install" hidden><a class="btn desk" data-store>Add to Chrome</a><button class="btn phone">Send it to my computer</button>
-<p class="under desk">Free during early access. No account.</p><p class="under phone">Alba works in Chrome on a computer.</p></div></section>
+<p class="under desk">Early access price: $19.99 once, yours for life.</p><p class="under phone">Alba works in Chrome on a computer.</p></div></section>
 </main><nav class="rail" aria-label="Page sections"><a href="#today" style="--c:var(--blue)">Your day</a><a href="#dump" style="--c:var(--yellow)">Brain dump</a><a href="#questions" style="--c:var(--pink)">Questions</a></nav></div>
 <footer><span>Alba</span><a href="alba-privacy.html">Privacy policy</a><a href="mailto:hello@mycozyreader.app">Contact</a></footer>
 <script>
