@@ -9,10 +9,22 @@ const HeaderBar = styled.div`
   flex: none;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
   gap: 16px;
   padding: 16px var(--side) 14px;
   border-bottom: 1px solid #efefef;
+`;
+
+// Hidden in very narrow windows, where it would push the greeting onto another line
+const Logo = styled.img`
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin-right: -2px;
+
+  ${NARROW} {
+    display: none;
+  }
 `;
 
 const Weekday = styled.div`
@@ -81,6 +93,7 @@ const NameInput = styled.input`
 
 const DateBlock = styled.div`
   flex: none;
+  margin-left: auto;
   text-align: right;
 `;
 
@@ -197,6 +210,7 @@ function Title({ days }) {
 
   return (
     <HeaderBar>
+      <Logo src="/daily-logo-dark.svg" alt="Alba" />
       <div>
         <Weekday>{weekday}</Weekday>
         <Greeting>
