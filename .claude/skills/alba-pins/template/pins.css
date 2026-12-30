@@ -1,0 +1,21 @@
+@font-face{font-family:Newsreader;font-weight:400 500;src:url(/site/fonts/newsreader-latin.woff2)}
+@font-face{font-family:"Work Sans";font-weight:100 900;src:url(/site/fonts/work-sans-latin-wght-normal.woff2)}
+*{box-sizing:border-box;margin:0}body{width:1000px}
+.pin{position:relative;width:1000px;height:1500px;overflow:hidden;color:#161616;font-family:"Work Sans"}
+h1{font:500 134px/1.01 Newsreader;letter-spacing:-.035em;padding:76px 70px 0}
+.sub{font:500 37px/1.3 "Work Sans";padding:20px 74px 0}
+.brand{position:absolute;display:flex;align-items:center;gap:18px;font:500 50px/1 Newsreader}.brand svg{width:64px;height:64px;display:block}
+.brand small{font:500 29px/1 "Work Sans"}
+.win{position:absolute;background:#eceae6;border-radius:22px;overflow:hidden;box-shadow:0 40px 80px -30px rgba(20,20,50,.45),0 4px 14px rgba(20,20,50,.12)}
+.bar{height:62px;background:#d9d7d2;display:flex;align-items:flex-end;padding-left:24px;gap:11px}.bar i{width:16px;height:16px;border-radius:50%;background:#aaa8a3;margin-bottom:22px}
+.tab{margin-left:18px;height:48px;width:230px;border-radius:13px 13px 0 0;background:#eceae6;display:flex;align-items:center;gap:12px;padding-left:16px;font:500 23px "Work Sans"}.tab svg{width:27px;height:27px}
+.win img{display:block}
+.blue{--c:#a9cff7;--crossed:#3f5f80}.pink{--c:#ffc4d8;--crossed:#7b4458}.purple{--c:#cbb8f7;--crossed:#5a4785}.yellow{--c:#fbdf86;--crossed:#79621c}.mint{--c:#a9e5bf;--crossed:#37694a}.cloud{--c:#d3d3df;--crossed:#5c5c6b}.pin{background:var(--c)}
+.list{list-style:none;padding:66px 70px 0}.list li{display:flex;align-items:center;gap:32px;font:400 53px/1.15 "Work Sans";padding:25px 0}
+.list li i{flex:none;width:70px;height:70px;border-radius:17px;background:#1f1f1f;display:grid;place-items:center}.list li i svg{width:42px}
+.list li s{text-decoration-thickness:4px;color:var(--crossed)}.list li:last-child{font-weight:600}.list li:last-child i{background:#fff;border:4px solid #1f1f1f}
+.foot{left:0;right:0;bottom:0;height:112px;background:var(--c);padding:0 70px;justify-content:space-between}.foot.white{height:200px;background:#fff}
+.foot span{display:flex;gap:18px;align-items:center}
+.lift{position:absolute;display:flex;align-items:center;gap:20px;background:#fff;border-radius:16px;padding:22px 34px 22px 24px;font:500 36px/1 "Work Sans";box-shadow:0 26px 50px -12px rgba(30,20,70,.5),0 3px 10px rgba(30,20,70,.18);transform:rotate(-3deg)}
+.lift i{width:42px;height:42px;border:3px solid #cfcfcf;border-radius:10px}
+.cur{position:absolute;width:74px}
